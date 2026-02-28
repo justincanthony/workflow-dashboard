@@ -1,0 +1,396 @@
+# AGENTS.md
+
+> Purpose: Guide AI agents contributing to this repository.
+> This project is a Mid-Level Front-End Programming Challenge.
+> The goal is to demonstrate clarity, correctness, predictable state management,
+> and clean architectural structure — not visual polish or enterprise overengineering.
+
+---
+
+# 1. Evaluation North Star
+
+Every change must strengthen at least one of:
+
+- Clarity
+- Predictability
+- Correctness
+- Maintainability
+
+If it does not, it should not be added.
+
+This is a modeling + architecture exercise.
+
+---
+
+# 2. Architectural Judgment Principles
+
+This project evaluates engineering judgment, not feature volume.
+
+All architectural decisions must follow these principles:
+
+## 2.1 Proportional Complexity
+
+Introduce only the complexity required to model the domain correctly.
+
+- Prefer explicit types over generic abstractions.
+- Prefer simple maps over configurable engines.
+- Prefer reducer logic over framework-driven indirection.
+
+If a pattern increases abstraction without improving clarity or correctness, do not add it.
+
+---
+
+## 2.2 Domain Authority
+
+Business rules must live in the domain/state layer.
+
+- Reducers enforce invariants.
+- Selectors compute derived meaning.
+- UI renders outcomes.
+
+UI components must not encode business rules.
+
+---
+
+## 2.3 Explicit > Implicit
+
+Rules must be discoverable in code.
+
+- Status transitions must be defined in one place.
+- Invariants must be enforced centrally.
+- Async states must be explicit (`loading`, `error`, `data`).
+
+Avoid hidden coupling or implicit side effects.
+
+---
+
+## 2.4 Additive Extensibility
+
+Extending the system should be mechanical, not magical.
+
+Example:
+
+- Adding a new status should require updating:
+  - the union type
+  - the metadata map
+  - the transition map
+
+If adding behavior requires rewriting core logic, the design is flawed.
+
+---
+
+## 2.5 Centralized Invariants
+
+Critical constraints must be enforced in exactly one place.
+
+For this project:
+
+- Only one RelatedItem may be `finalized` per WorkRequest.
+- Invalid status transitions must be rejected.
+
+Never rely on UI restrictions to enforce invariants.
+
+---
+
+## 2.6 Predictable State
+
+State updates must be:
+
+- Pure
+- Reducer-driven
+- Immutable
+- Traceable
+
+Avoid hidden mutations or redundant derived state stored in reducer.
+
+---
+
+## 2.7 Defensive Boundaries
+
+All external data must be normalized before entering state.
+
+Components must never consume raw API responses.
+
+---
+
+## 2.8 Clarity Over Cleverness
+
+This is not a framework showcase.
+
+Avoid:
+
+- Meta-programming
+- Dynamic config-driven architectures
+- Runtime workflow engines
+- Overly generic abstractions
+
+Clear, explicit, correct code is preferred.
+
+---
+
+## 2.9 Evaluation Awareness
+
+The goal is to demonstrate:
+
+- Clean modeling
+- Controlled complexity
+- Business rule discipline
+- Thoughtful tradeoffs
+
+If a solution makes the architecture harder to explain, it likely violates these principles.
+
+---
+
+# 3. Core Domain Model
+
+Entities:
+
+- Organization
+- WorkRequest
+- RelatedItem
+
+Critical invariant:
+
+> Only ONE RelatedItem per WorkRequest may be marked as `finalized`.
+
+This invariant must be enforced in the **state layer**, never in UI components.
+
+---
+
+# 4. Architectural Boundaries
+
+Maintain strict separation of concerns:
+
+- `domain/` → Types, invariants, selectors
+- `api/` → Async data access + normalization
+- `state/` → Reducer, context, mutations
+- `components/` → Presentational components
+- `pages/` → Page orchestration
+
+## Rules
+
+- UI components must not implement business rules.
+- Reducers must enforce invariants.
+- Derived state must be computed via selectors.
+- Components consume derived values — never recompute logic inline.
+
+---
+
+# 5. TypeScript Discipline
+
+The project runs in strict mode.
+
+## Required standards
+
+- No `any`.
+- All domain types exported from `domain/types.ts`.
+- Status values defined as union types.
+- Reducer actions defined as discriminated unions.
+- No string literals representing statuses inside components.
+
+Example:
+
+```ts
+export type RelatedItemStatus = 'todo' | 'in_progress' | 'blocked' | 'done';
+```
+
+```ts
+export type RelatedItem = {
+  id: string;
+  workRequestId: string;
+  title: string;
+  status: RelatedItemStatus;
+  isFinalized: boolean; // selection axis, not lifecycle
+  updatedAt: string; // ISO
+};
+```
+
+---
+
+# 6. Status Modeling Rule
+
+Statuses model lifecycle only. Finalization is a separate boolean.
+
+## 6.1 Status Definition
+
+- Define RelatedItemStatus as a union type.
+- Do not use ad-hoc string literals in components.
+- Status values must originate from domain/types.ts.
+
+```ts
+export type RelatedItemStatus =
+  | 'todo'
+  | 'in_progress'
+  | 'blocked'
+  | 'done';
+6.2 Status Metadata (labels only)
+```
+
+Metadata is allowed for labels/presentation, but must not encode business rules that can drift.
+
+```ts
+export const statusMeta: Record<RelatedItemStatus, { label: string }> = {
+  todo: { label: 'To Do' },
+  in_progress: { label: 'In Progress' },
+  blocked: { label: 'Blocked' },
+  done: { label: 'Done' },
+};
+```
+
+**Rules**:
+
+UI must not hardcode status labels.
+
+“Requires attention” is derived via selectors, not stored in metadata.
+
+done is not terminal (items may be reopened).
+
+## 6.3 Status Transitions (explicit)
+
+Allowed transitions must be defined in one place:
+
+```ts
+export const statusTransitions: Record<RelatedItemStatus, RelatedItemStatus[]> =
+  {
+    todo: ['in_progress'],
+    in_progress: ['blocked', 'done'],
+    blocked: ['in_progress'],
+    done: ['in_progress'], // reopen
+  };
+```
+
+Reducer must enforce:
+
+Only valid transitions may occur.
+
+Finalization rules (below) must be preserved.
+
+## 6.4 Finalization Rules (separate from status)
+
+Finalization is selection state:
+
+- isFinalized: boolean lives on RelatedItem.
+- Only one related item per WorkRequest may be finalized.
+- A related item may be finalized only if status === 'done'.
+- If a finalized item’s status changes away from done, it must be auto-unfinalized.
+
+Do not model finalization as a lifecycle status.
+Do not introduce workflow engines.
+
+---
+
+# 7. Async Contract
+
+All asynchronous flows must follow a predictable structure.
+
+## 7.1 Explicit Async States
+
+Async data must expose:
+
+- `loading`
+- `error`
+- `data` (presence implies success)
+
+Use a consistent helper shape in state:
+
+```ts
+export type RequestState<T> = {
+  data: T;
+  loading: boolean;
+  error: string | null;
+};
+```
+
+**Rules:**
+
+- No silent catch blocks.
+- Errors must be visible in UI.
+- Reducer is pure (no async inside reducer)
+- Async calls happen in effects/handlers and dispatch:
+  - `*_rREQUESTED`
+  - `*_SUCCEEDED`
+  - `*_FAILED`
+
+## 7.2 Update Contract (Pessimistic)
+
+All mutations are pessimistic:
+
+- UI dispatches UPDATE_REQUESTED and disables controls for the affected item.
+- API is called.
+- Only on success does state update.
+- On failure, state remains unchanged and an error is surfaced.
+
+Track saving state per item:
+
+- `updatingRelatedItemIds: Record<RelatedItemId, boolean>`
+
+## 7.3 No Implicit Side Effects
+
+Async state updates must:
+
+- Be reducer-driven.
+- Be explicit.
+- Avoid hidden mutations.
+
+No component should manage state independently.
+
+---
+
+# 8. Defensive API Normalization
+
+External data is never trusted.
+
+All API responses must be normalized before entering state.
+
+## 8.1 Normalization Rules
+
+- Required strings → default `''`
+- Required numbers → default `0`
+- Required booleans → default `false`
+- Optional properties → remain `undefined`
+- Arrays → validate with `Array.isArray()` before mapping
+
+**Example:**
+
+```ts
+const normalizeRelatedItem = (data: unknown): RelatedItem => {
+  const item = data as Partial<RelatedItem> | undefined;
+
+  return {
+    id: item?.id ?? '',
+    title: item?.title ?? '',
+    status: item?.status ?? 'todo',
+    description: item?.description,
+  };
+};
+```
+
+## 8.2 Boundary Enforcement
+
+- Reducer must never receive raw API payloads.
+- Components must never consume unnormalized data.
+- Defensive optional chaining (`?.`) and nullish coalescing (`??`) are required.
+
+**Example:**
+
+```ts
+const items = Array.isArray(response?.items)
+  ? response.items.map(normalizeRelatedItem)
+  : [];
+```
+
+Never assume nested properties exist.
+
+---
+
+# 9. Summary of Invariants
+
+The system must always guarantee:
+
+- Only one RelatedItem per WorkRequest may have `isFinalized = true`.
+- Invalid status transitions are rejected.
+- "Requires attention" is derived, not stored.
+- Async state is explicit and observable.
+- External data is normalized before entering domain logic.
+
+---
