@@ -219,13 +219,10 @@ Statuses model lifecycle only. Finalization is a separate boolean.
 - Status values must originate from domain/types.ts.
 
 ```ts
-export type RelatedItemStatus =
-  | 'todo'
-  | 'in_progress'
-  | 'blocked'
-  | 'done';
-6.2 Status Metadata (labels only)
+export type RelatedItemStatus = 'todo' | 'in_progress' | 'blocked' | 'done';
 ```
+
+## 6.2 Status Metadata (labels only)
 
 Metadata is allowed for labels/presentation, but must not encode business rules that can drift.
 
