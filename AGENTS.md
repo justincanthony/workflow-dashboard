@@ -308,7 +308,7 @@ export type RequestState<T> = {
 - Errors must be visible in UI.
 - Reducer is pure (no async inside reducer)
 - Async calls happen in effects/handlers and dispatch:
-  - `*_rREQUESTED`
+  - `*_REQUESTED`
   - `*_SUCCEEDED`
   - `*_FAILED`
 
