@@ -187,6 +187,7 @@ The project runs in strict mode.
 - Status values defined as union types.
 - Reducer actions defined as discriminated unions.
 - No string literals representing statuses inside components.
+- Prefer arrow functions (`const fn = () => {}`) over `function` declarations for module-level functions, helpers, handlers, and callbacks.
 
 Example:
 
