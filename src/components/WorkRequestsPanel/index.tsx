@@ -9,6 +9,7 @@ import {
   selectWorkRequests,
 } from '../../state/selectors';
 import WorkRequestListItem from '../WorkRequestListItem';
+import { WorkRequestsPanelTestIds as tid } from './WorkRequestsPanelTestIds';
 
 const SIDEBAR_WIDTH = 320;
 
@@ -22,6 +23,7 @@ const WorkRequestsPanel = () => {
   return (
     <Box
       component="aside"
+      data-testid={tid.root}
       sx={{
         width: SIDEBAR_WIDTH,
         minWidth: SIDEBAR_WIDTH,
@@ -34,7 +36,12 @@ const WorkRequestsPanel = () => {
       }}
     >
       <Box sx={{ px: 2.5, pt: 2.5, pb: 1.5 }}>
-        <Typography variant="subtitle1" fontWeight={700} letterSpacing={0.3}>
+        <Typography
+          data-testid={tid.header}
+          variant="subtitle1"
+          fontWeight={700}
+          letterSpacing={0.3}
+        >
           Work Requests
         </Typography>
       </Box>
@@ -42,13 +49,17 @@ const WorkRequestsPanel = () => {
 
       <Box sx={{ flex: 1, px: 1.5, py: 1.5 }}>
         {loading && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+          <Box
+            data-testid={tid.loading}
+            sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}
+          >
             <CircularProgress size={24} />
           </Box>
         )}
 
         {error && (
           <Typography
+            data-testid={tid.errorMessage}
             variant="body2"
             color="error"
             sx={{ textAlign: 'center', mt: 4 }}
@@ -59,6 +70,7 @@ const WorkRequestsPanel = () => {
 
         {!loading && !error && workRequests.length === 0 && (
           <Typography
+            data-testid={tid.emptyMessage}
             variant="body2"
             color="text.secondary"
             sx={{ textAlign: 'center', mt: 4 }}
@@ -68,6 +80,7 @@ const WorkRequestsPanel = () => {
         )}
 
         {!loading &&
+          !error &&
           workRequests.map((wr) => (
             <WorkRequestListItem
               key={wr.id}
