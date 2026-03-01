@@ -100,7 +100,7 @@ export const RelatedItemCardTestIds = {
   card: 'related-item-card',
   title: 'related-item-title',
   // Use a function for dynamic IDs:
-  transitionChip: (status: string) => `related-item-transition-${status}`,
+  kebabMenuItem: (status: string) => `related-item-kebab-${status}`,
 } as const;
 ```
 

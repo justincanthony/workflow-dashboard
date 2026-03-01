@@ -1,6 +1,14 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  type Mock,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 import {
   fetchRelatedItems,
@@ -25,7 +33,8 @@ vi.mock('../../api/mockApi');
 const mockedGetWorkRequests = getWorkRequests as Mock;
 const mockedFetchRelatedItems = fetchRelatedItems as Mock;
 const mockedUpdateRelatedItemStatus = updateRelatedItemStatus as Mock;
-const mockedUpdateRelatedItemFinalization = updateRelatedItemFinalization as Mock;
+const mockedUpdateRelatedItemFinalization =
+  updateRelatedItemFinalization as Mock;
 
 // ---------------------------------------------------------------------------
 // Test data
@@ -207,9 +216,8 @@ describe('DashboardPage', () => {
       mockedUpdateRelatedItemStatus.mockReturnValue(deferred.promise);
 
       const cards = screen.getAllByTestId(ritid.card);
-      await user.click(
-        within(cards[0]).getByTestId(ritid.transitionChip('done')),
-      );
+      await user.click(within(cards[0]).getByTestId(ritid.kebabButton));
+      await user.click(screen.getByTestId(ritid.kebabMenuItem('done')));
 
       // REQUESTED → progress bar visible on the in_progress card
       await waitFor(() => {
@@ -243,9 +251,8 @@ describe('DashboardPage', () => {
       const { user } = await navigateToItems();
 
       const cards = screen.getAllByTestId(ritid.card);
-      await user.click(
-        within(cards[0]).getByTestId(ritid.transitionChip('done')),
-      );
+      await user.click(within(cards[0]).getByTestId(ritid.kebabButton));
+      await user.click(screen.getByTestId(ritid.kebabMenuItem('done')));
 
       const el = await screen.findByTestId(dptid.errorMessage);
       expect(el).toHaveTextContent('Status fail');
@@ -256,9 +263,8 @@ describe('DashboardPage', () => {
       const { user } = await navigateToItems();
 
       const cards = screen.getAllByTestId(ritid.card);
-      await user.click(
-        within(cards[0]).getByTestId(ritid.transitionChip('done')),
-      );
+      await user.click(within(cards[0]).getByTestId(ritid.kebabButton));
+      await user.click(screen.getByTestId(ritid.kebabMenuItem('done')));
 
       const el = await screen.findByTestId(dptid.errorMessage);
       expect(el).toHaveTextContent('Unknown error');
@@ -335,9 +341,7 @@ describe('DashboardPage', () => {
 
   describe('retry', () => {
     it('re-fetches related items after clicking Retry', async () => {
-      mockedFetchRelatedItems.mockRejectedValueOnce(
-        new Error('Temp error'),
-      );
+      mockedFetchRelatedItems.mockRejectedValueOnce(new Error('Temp error'));
 
       const { user } = renderDashboard();
       await screen.findByTestId(wrtid.root);

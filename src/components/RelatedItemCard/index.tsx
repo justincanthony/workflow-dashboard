@@ -1,28 +1,34 @@
 // ---------------------------------------------------------------------------
 // RelatedItemCard
 // ---------------------------------------------------------------------------
-// Presentational card for a single RelatedItem. Displays lifecycle status,
-// finalization state, an attention indicator, and interactive controls for
-// transitioning status or toggling finalization.
+// Presentational card for a single RelatedItem. Displays finalization state,
+// an attention indicator, and interactive controls for transitioning status
+// or toggling finalization. The kanban lane communicates lifecycle status,
+// so the card intentionally omits a status badge.
 //
 // All derived values (allowed transitions, attention flag, etc.) arrive via
 // props — the component contains zero business logic.
 // ---------------------------------------------------------------------------
 
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
 import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined';
 import Card from '@mui/material/Card';
 import CardActions from '@mui/material/CardActions';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
+import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
+import ListItemText from '@mui/material/ListItemText';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+import { useState } from 'react';
 
 import { statusMeta } from '../../domain/rules';
 import type { RelatedItem, RelatedItemStatus } from '../../domain/types';
-import { statusChipColor } from '../../domain/types';
 import { RelatedItemCardTestIds as tid } from './RelatedItemCardTestIds';
 
 // ---------------------------------------------------------------------------
@@ -76,6 +82,24 @@ const RelatedItemCard = ({
   onFinalizeToggle,
 }: RelatedItemCardProps) => {
   const hasFinalizeAction = canFinalizeItem || canUnfinalizeItem;
+  const hasTransitions = allowedTransitions.length > 0;
+
+  // --- Kebab menu state ---------------------------------------------------
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const menuOpen = Boolean(anchorEl);
+
+  const handleMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleMenuClose = () => {
+    setAnchorEl(null);
+  };
+
+  const handleTransition = (target: RelatedItemStatus) => {
+    handleMenuClose();
+    onStatusChange(target);
+  };
 
   return (
     <Card variant="outlined" sx={cardSx(isUpdating)} data-testid={tid.card}>
@@ -83,7 +107,7 @@ const RelatedItemCard = ({
       {isUpdating && <LinearProgress data-testid={tid.progressBar} />}
 
       <CardContent sx={{ pb: 1 }}>
-        {/* Title row — title text, optional attention & finalized indicators */}
+        {/* Title row — title text, indicators, kebab menu trigger */}
         <Stack direction="row" spacing={0.75} alignItems="center">
           <Typography
             variant="subtitle2"
@@ -112,7 +136,44 @@ const RelatedItemCard = ({
               />
             </Tooltip>
           )}
+
+          {hasTransitions && (
+            <Tooltip title="Change status" arrow placement="top">
+              <IconButton
+                size="small"
+                onClick={handleMenuOpen}
+                disabled={isUpdating}
+                data-testid={tid.kebabButton}
+                aria-label="Status actions"
+              >
+                <MoreVertIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
         </Stack>
+
+        {/* Kebab menu — status transition options */}
+        {menuOpen && (
+          <Menu
+            anchorEl={anchorEl}
+            open
+            onClose={handleMenuClose}
+            data-testid={tid.kebabMenu}
+            slotProps={{
+              paper: { sx: { minWidth: 140 } },
+            }}
+          >
+            {allowedTransitions.map((target) => (
+              <MenuItem
+                key={target}
+                onClick={() => handleTransition(target)}
+                data-testid={tid.kebabMenuItem(target)}
+              >
+                <ListItemText>{statusMeta[target].label}</ListItemText>
+              </MenuItem>
+            ))}
+          </Menu>
+        )}
 
         {/* Optional description */}
         {item.description && (
@@ -126,53 +187,24 @@ const RelatedItemCard = ({
           </Typography>
         )}
 
-        {/* Status badge */}
-        <Chip
-          label={statusMeta[item.status].label}
-          size="small"
-          data-testid={tid.statusChip}
-          sx={{
-            mt: 1,
-            backgroundColor: statusChipColor[item.status],
-            color: '#fff',
-            fontWeight: 600,
-            fontSize: '0.7rem',
-          }}
-        />
       </CardContent>
 
-      {/* Transition + finalization controls */}
-      {(allowedTransitions.length > 0 || hasFinalizeAction) && (
+      {/* Finalization control */}
+      {hasFinalizeAction && (
         <CardActions
           sx={{ px: 2, pb: 1.5, pt: 0, flexWrap: 'wrap', gap: 0.75 }}
         >
-          {allowedTransitions.map((target) => (
-            <Chip
-              key={target}
-              label={statusMeta[target].label}
-              variant="outlined"
-              size="small"
-              clickable
-              disabled={isUpdating}
-              onClick={() => onStatusChange(target)}
-              data-testid={tid.transitionChip(target)}
-              sx={{ fontSize: '0.75rem' }}
-            />
-          ))}
-
-          {hasFinalizeAction && (
-            <Chip
-              label={canUnfinalizeItem ? 'Unfinalize' : 'Finalize'}
-              size="small"
-              clickable
-              disabled={isUpdating}
-              onClick={onFinalizeToggle}
-              color={canUnfinalizeItem ? 'success' : 'default'}
-              variant={canUnfinalizeItem ? 'filled' : 'outlined'}
-              data-testid={tid.finalizeChip}
-              sx={{ ml: 'auto', fontSize: '0.75rem', fontWeight: 600 }}
-            />
-          )}
+          <Chip
+            label={canUnfinalizeItem ? 'Unfinalize' : 'Finalize'}
+            size="small"
+            clickable
+            disabled={isUpdating}
+            onClick={onFinalizeToggle}
+            color={canUnfinalizeItem ? 'success' : 'default'}
+            variant={canUnfinalizeItem ? 'filled' : 'outlined'}
+            data-testid={tid.finalizeChip}
+            sx={{ ml: 'auto', fontSize: '0.75rem', fontWeight: 600 }}
+          />
         </CardActions>
       )}
     </Card>

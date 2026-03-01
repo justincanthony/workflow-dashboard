@@ -518,7 +518,7 @@ export const RelatedItemCardTestIds = {
   title: 'related-item-title',
   description: 'related-item-description',
   // Use a function for dynamic IDs:
-  transitionChip: (status: string) => `related-item-transition-${status}`,
+  kebabMenuItem: (status: string) => `related-item-kebab-${status}`,
 } as const;
 ```
 
@@ -526,11 +526,11 @@ export const RelatedItemCardTestIds = {
 
 - **Component** imports the constants and applies them via `data-testid={tid.xyz}`.
 - **Test file** imports the same constants — never hard-codes `data-testid` strings.
-- All queries in tests use `getByTestId(tid.*)` / `queryByTestId(tid.*)`.
+- All queries in tests use `getByTestId(tid.*)` / `queryByTestId(tid.*)` .
 - Do **not** query by text content, CSS class, or role when a test ID exists.
 - Prefix all IDs with the component's kebab-case name (e.g., `related-item-*`,
   `work-request-list-item-*`) to avoid collisions.
-- Use a **function** for IDs that vary by data (see `transitionChip` above).
+- Use a **function** for IDs that vary by data (see `kebabMenuItem` above).
 - Every new presentational component must include this file before tests are added.
 
 ### Test helper pattern

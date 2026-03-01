@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { statusMeta } from '../../domain/rules';
 import type { RelatedItem, RelatedItemStatus } from '../../domain/types';
 import RelatedItemCard from './index';
 import { RelatedItemCardTestIds as tid } from './RelatedItemCardTestIds';
@@ -75,26 +74,6 @@ describe('description', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Status chip
-// ---------------------------------------------------------------------------
-
-describe('status chip', () => {
-  const statuses: RelatedItemStatus[] = [
-    'todo',
-    'in_progress',
-    'blocked',
-    'done',
-  ];
-
-  it.each(statuses)('shows the correct label for status "%s"', (status) => {
-    renderCard({ item: { status } });
-    expect(screen.getByTestId(tid.statusChip)).toHaveTextContent(
-      statusMeta[status].label,
-    );
-  });
-});
-
-// ---------------------------------------------------------------------------
 // Attention icon
 // ---------------------------------------------------------------------------
 
@@ -127,40 +106,60 @@ describe('finalized icon', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Transition chips
+// Kebab menu (status transitions)
 // ---------------------------------------------------------------------------
 
-describe('transition chips', () => {
-  it('renders a chip for each allowed transition', () => {
+describe('kebab menu', () => {
+  it('renders the kebab button when transitions are available', () => {
+    renderCard({ allowedTransitions: ['in_progress'] });
+    expect(screen.getByTestId(tid.kebabButton)).toBeInTheDocument();
+  });
+
+  it('does not render the kebab button when no transitions are available', () => {
+    renderCard({ allowedTransitions: [] });
+    expect(screen.queryByTestId(tid.kebabButton)).not.toBeInTheDocument();
+  });
+
+  it('opens a menu with items for each allowed transition on click', async () => {
+    const user = userEvent.setup();
     renderCard({ allowedTransitions: ['in_progress', 'blocked'] });
 
+    await user.click(screen.getByTestId(tid.kebabButton));
+
     expect(
-      screen.getByTestId(tid.transitionChip('in_progress')),
+      screen.getByTestId(tid.kebabMenuItem('in_progress')),
     ).toBeInTheDocument();
     expect(
-      screen.getByTestId(tid.transitionChip('blocked')),
+      screen.getByTestId(tid.kebabMenuItem('blocked')),
     ).toBeInTheDocument();
   });
 
-  it('renders no transition chips when none are allowed', () => {
-    renderCard({ allowedTransitions: [] });
-
-    expect(
-      screen.queryByTestId(tid.transitionChip('in_progress')),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId(tid.transitionChip('done')),
-    ).not.toBeInTheDocument();
-  });
-
-  it('calls onStatusChange with the target status on click', async () => {
+  it('calls onStatusChange with the target status when a menu item is clicked', async () => {
     const user = userEvent.setup();
     const { props } = renderCard({ allowedTransitions: ['in_progress'] });
 
-    await user.click(screen.getByTestId(tid.transitionChip('in_progress')));
+    await user.click(screen.getByTestId(tid.kebabButton));
+    await user.click(screen.getByTestId(tid.kebabMenuItem('in_progress')));
 
     expect(props.onStatusChange).toHaveBeenCalledTimes(1);
     expect(props.onStatusChange).toHaveBeenCalledWith('in_progress');
+  });
+
+  it('closes the menu after a transition is selected', async () => {
+    const user = userEvent.setup();
+    renderCard({ allowedTransitions: ['in_progress'] });
+
+    await user.click(screen.getByTestId(tid.kebabButton));
+    await user.click(screen.getByTestId(tid.kebabMenuItem('in_progress')));
+
+    expect(
+      screen.queryByTestId(tid.kebabMenuItem('in_progress')),
+    ).not.toBeInTheDocument();
+  });
+
+  it('disables the kebab button when isUpdating is true', () => {
+    renderCard({ isUpdating: true, allowedTransitions: ['in_progress'] });
+    expect(screen.getByTestId(tid.kebabButton)).toBeDisabled();
   });
 });
 
@@ -217,16 +216,6 @@ describe('updating state', () => {
     expect(card).toHaveStyle({ opacity: '0.6' });
   });
 
-  it('disables transition chips when isUpdating is true', () => {
-    renderCard({
-      isUpdating: true,
-      allowedTransitions: ['in_progress'],
-    });
-
-    const chip = screen.getByTestId(tid.transitionChip('in_progress'));
-    expect(chip).toHaveAttribute('aria-disabled', 'true');
-  });
-
   it('disables finalize chip when isUpdating is true', () => {
     renderCard({ isUpdating: true, canFinalize: true });
 
@@ -247,10 +236,8 @@ describe('card actions section', () => {
       canUnfinalize: false,
     });
 
-    // Neither transition chips nor finalize chip should appear
+    // Neither kebab button nor finalize chip should appear
     expect(screen.queryByTestId(tid.finalizeChip)).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId(tid.transitionChip('in_progress')),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId(tid.kebabButton)).not.toBeInTheDocument();
   });
 });
