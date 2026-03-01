@@ -1,11 +1,20 @@
 import Box from '@mui/material/Box';
 import { useCallback, useEffect } from 'react';
 
-import { fetchRelatedItems, getWorkRequests } from '../api/mockApi';
+import {
+  fetchRelatedItems,
+  getWorkRequests,
+  updateRelatedItemFinalization,
+  updateRelatedItemStatus,
+} from '../api/mockApi';
 import WorkRequestDetailsPanel from '../components/WorkRequestDetailsPanel';
 import WorkRequestsPanel from '../components/WorkRequestsPanel';
+import type { RelatedItemStatus } from '../domain/types';
 import { useAppDispatch, useAppState } from '../state/hooks';
-import { selectSelectedWorkRequestId } from '../state/selectors';
+import {
+  selectRelatedItems,
+  selectSelectedWorkRequestId,
+} from '../state/selectors';
 
 const DashboardPage = () => {
   const state = useAppState();
@@ -58,12 +67,73 @@ const DashboardPage = () => {
     }
   }, [selectedId, loadRelatedItems]);
 
+  // --- Pessimistic status change -----------------------------------------
+  const handleStatusChange = useCallback(
+    async (itemId: string, newStatus: RelatedItemStatus) => {
+      dispatch({
+        type: 'UPDATE_RELATED_ITEM_STATUS_REQUESTED',
+        payload: { id: itemId },
+      });
+      try {
+        const updated = await updateRelatedItemStatus(itemId, newStatus);
+        dispatch({
+          type: 'UPDATE_RELATED_ITEM_STATUS_SUCCEEDED',
+          payload: updated,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Unknown error';
+        dispatch({
+          type: 'UPDATE_RELATED_ITEM_STATUS_FAILED',
+          payload: { id: itemId, error: message },
+        });
+      }
+    },
+    [dispatch],
+  );
+
+  // --- Pessimistic finalization toggle ------------------------------------
+  const handleFinalizeToggle = useCallback(
+    async (itemId: string) => {
+      const items = selectRelatedItems(state);
+      const item = items.data.find((ri) => ri.id === itemId);
+      if (!item) return;
+
+      const newFinalized = !item.isFinalized;
+
+      dispatch({
+        type: 'UPDATE_RELATED_ITEM_FINALIZATION_REQUESTED',
+        payload: { id: itemId },
+      });
+      try {
+        const updated = await updateRelatedItemFinalization(
+          itemId,
+          newFinalized,
+        );
+        dispatch({
+          type: 'UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED',
+          payload: { updated, workRequestId: item.workRequestId },
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Unknown error';
+        dispatch({
+          type: 'UPDATE_RELATED_ITEM_FINALIZATION_FAILED',
+          payload: { id: itemId, error: message },
+        });
+      }
+    },
+    [dispatch, state],
+  );
+
   return (
     <Box
       sx={{ display: 'flex', height: '100vh', bgcolor: 'background.default' }}
     >
       <WorkRequestsPanel />
-      <WorkRequestDetailsPanel onRetry={handleRetry} />
+      <WorkRequestDetailsPanel
+        onRetry={handleRetry}
+        onStatusChange={handleStatusChange}
+        onFinalizeToggle={handleFinalizeToggle}
+      />
     </Box>
   );
 };

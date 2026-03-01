@@ -6,10 +6,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 
-import {
-  canFinalize,
-  canUnfinalize,
-} from '../domain/rules';
+import { canFinalize, canUnfinalize } from '../domain/rules';
 import type { RelatedItemStatus } from '../domain/types';
 import { useAppState } from '../state/hooks';
 import {
