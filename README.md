@@ -4,17 +4,17 @@ A React + TypeScript + Vite dashboard for managing **Work Requests** and their *
 
 ## Tech Stack
 
-| Layer        | Technology                                    |
-| ------------ | --------------------------------------------- |
-| Framework    | React 19                                      |
-| Language     | TypeScript 5.9 (strict mode)                  |
-| Build        | Vite 7                                        |
-| UI Library   | MUI (Material UI) 7                           |
-| State        | React Context + `useReducer` (pessimistic updates) |
-| Testing      | Vitest 4 · Testing Library (React + jest-dom) |
-| Linting      | ESLint 9 · eslint-config-prettier             |
-| Formatting   | Prettier                                      |
-| Git Hooks    | Husky (pre-commit: lint + test)               |
+| Layer      | Technology                                         |
+| ---------- | -------------------------------------------------- |
+| Framework  | React 19                                           |
+| Language   | TypeScript 5.9 (strict mode)                       |
+| Build      | Vite 7                                             |
+| UI Library | MUI (Material UI) 7                                |
+| State      | React Context + `useReducer` (pessimistic updates) |
+| Testing    | Vitest 4 · Testing Library (React + jest-dom)      |
+| Linting    | ESLint 9 · eslint-config-prettier                  |
+| Formatting | Prettier                                           |
+| Git Hooks  | Husky (pre-commit: lint + staged tests)            |
 
 ## Prerequisites
 
@@ -30,16 +30,16 @@ npm run dev
 
 ## Scripts
 
-| Script                  | Description                          |
-| ----------------------- | ------------------------------------ |
-| `npm run dev`           | Start Vite dev server with HMR       |
-| `npm run build`         | Type-check and build for production  |
-| `npm run lint`          | Run ESLint                           |
-| `npm run format`        | Format all files with Prettier       |
-| `npm run format:check`  | Check formatting (CI-friendly)       |
-| `npm run preview`       | Preview the production build         |
-| `npm test`              | Run tests once via Vitest            |
-| `npm run test:coverage` | Run tests with coverage              |
+| Script                  | Description                         |
+| ----------------------- | ----------------------------------- |
+| `npm run dev`           | Start Vite dev server with HMR      |
+| `npm run build`         | Type-check and build for production |
+| `npm run lint`          | Run ESLint                          |
+| `npm run format`        | Format all files with Prettier      |
+| `npm run format:check`  | Check formatting (CI-friendly)      |
+| `npm run preview`       | Preview the production build        |
+| `npm test`              | Run tests once via Vitest           |
+| `npm run test:coverage` | Run tests with coverage             |
 
 ## Project Structure
 
@@ -89,10 +89,8 @@ todo → in_progress → done
 
 [Husky](https://typicode.github.io/husky/) runs the following checks on every commit via `.husky/pre-commit`:
 
-```bash
-npm run lint
-npm test
-```
+1. **Lint** — `npm run lint` (full project).
+2. **Tests** — only staged `*.test.ts` / `*.test.tsx` files are passed to `vitest run`. If no test files are staged, the test step is skipped.
 
 Hooks are installed automatically when you run `npm install` (via the `prepare` script).
 
@@ -116,10 +114,10 @@ Open the project in VS Code and accept the recommended extensions prompt, or ins
 
 See [AGENTS.md](AGENTS.md) for architectural principles and [docs/adr/](docs/adr/README.md) for decision records.
 
-| ADR | Title | Status |
-| --- | ----- | ------ |
-| [001](docs/adr/001-use-adrs.md) | Use ADRs to document architectural decisions | Accepted |
-| [002](docs/adr/002-single-call-work-requests.md) | API strategy — Load WorkRequests in one call | Accepted |
-| [003](docs/adr/003-finalization-clears-attention.md) | Finalization clears attention flags | Accepted |
-| [004](docs/adr/004-semantic-mui-components.md) | Semantic MUI Components | Accepted |
-| [005](docs/adr/005-folder-per-component.md) | Folder-per-Component Structure | Accepted |
+| ADR                                                  | Title                                        | Status   |
+| ---------------------------------------------------- | -------------------------------------------- | -------- |
+| [001](docs/adr/001-use-adrs.md)                      | Use ADRs to document architectural decisions | Accepted |
+| [002](docs/adr/002-single-call-work-requests.md)     | API strategy — Load WorkRequests in one call | Accepted |
+| [003](docs/adr/003-finalization-clears-attention.md) | Finalization clears attention flags          | Accepted |
+| [004](docs/adr/004-semantic-mui-components.md)       | Semantic MUI Components                      | Accepted |
+| [005](docs/adr/005-folder-per-component.md)          | Folder-per-Component Structure               | Accepted |

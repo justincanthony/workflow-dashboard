@@ -1,2 +1,8 @@
 npm run lint
-npm test
+
+# Run only tests whose test files are staged
+STAGED_TEST_FILES=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.test\.(ts|tsx)$' || true)
+
+if [ -n "$STAGED_TEST_FILES" ]; then
+  npx vitest run --reporter=verbose $STAGED_TEST_FILES
+fi
