@@ -11,8 +11,6 @@ export const WorkRequestDetailsPanelTestIds = {
   loading: 'work-request-details-loading',
   errorMessage: 'work-request-details-error-message',
   retryButton: 'work-request-details-retry-button',
-  emptyItems: 'work-request-details-empty-items',
   header: 'work-request-details-header',
-  divider: 'work-request-details-divider',
-  itemList: 'work-request-details-item-list',
+  kanbanBoard: 'work-request-details-kanban-board',
 } as const;

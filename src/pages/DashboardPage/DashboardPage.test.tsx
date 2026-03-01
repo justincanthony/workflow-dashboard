@@ -83,12 +83,12 @@ const renderDashboard = () => {
   return { ...result, user };
 };
 
-/** Render → wait for WR list → select wr-1 → wait for related items. */
+/** Render → wait for WR list → select wr-1 → wait for kanban board. */
 const navigateToItems = async () => {
   const dashboard = renderDashboard();
   await screen.findByTestId(wrtid.root);
   await dashboard.user.click(screen.getByTestId(wrtid.root));
-  await screen.findByTestId(dptid.itemList);
+  await screen.findByTestId(dptid.kanbanBoard);
   return dashboard;
 };
 
@@ -158,7 +158,7 @@ describe('DashboardPage', () => {
       const { user } = renderDashboard();
       await screen.findByTestId(wrtid.root);
       await user.click(screen.getByTestId(wrtid.root));
-      await screen.findByTestId(dptid.itemList);
+      await screen.findByTestId(dptid.kanbanBoard);
       expect(mockedFetchRelatedItems).toHaveBeenCalledWith('wr-1');
     });
 
@@ -354,7 +354,7 @@ describe('DashboardPage', () => {
       await user.click(screen.getByTestId(dptid.retryButton));
 
       // Items appear
-      await screen.findByTestId(dptid.itemList);
+      await screen.findByTestId(dptid.kanbanBoard);
       expect(mockedFetchRelatedItems).toHaveBeenCalledTimes(2);
     });
   });

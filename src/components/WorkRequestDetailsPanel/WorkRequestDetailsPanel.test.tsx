@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { RelatedItem } from '../../domain/types';
 import type { AppState } from '../../state/reducer';
 import { initialState } from '../../state/reducer';
+import { KanbanColumnTestIds as colTid } from '../KanbanColumn/KanbanColumnTestIds';
 import { RelatedItemCardTestIds as cardTid } from '../RelatedItemCard/RelatedItemCardTestIds';
 import WorkRequestDetailsPanel from './index';
 import { WorkRequestDetailsPanelTestIds as tid } from './WorkRequestDetailsPanelTestIds';
@@ -111,91 +112,103 @@ describe('error state', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Empty items
+// Kanban board layout
 // ---------------------------------------------------------------------------
 
-describe('empty items', () => {
-  it('shows "No related items" when selection has zero items', () => {
+describe('kanban board', () => {
+  it('renders the kanban board container when items are loaded', () => {
+    renderPanel({
+      selectedWorkRequestId: 'wr-1',
+      relatedItems: { data: [makeItem()], loading: false, error: null },
+    });
+    expect(screen.getByTestId(tid.kanbanBoard)).toBeInTheDocument();
+  });
+
+  it('renders all 4 status columns', () => {
     renderPanel({
       selectedWorkRequestId: 'wr-1',
       relatedItems: { data: [], loading: false, error: null },
     });
-    expect(screen.getByTestId(tid.emptyItems)).toHaveTextContent(
-      'No related items',
-    );
+
+    expect(screen.getByTestId(colTid.column('todo'))).toBeInTheDocument();
+    expect(
+      screen.getByTestId(colTid.column('in_progress')),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId(colTid.column('blocked'))).toBeInTheDocument();
+    expect(screen.getByTestId(colTid.column('done'))).toBeInTheDocument();
   });
-});
 
-// ---------------------------------------------------------------------------
-// Item list
-// ---------------------------------------------------------------------------
-
-describe('item list', () => {
-  const twoItems: RelatedItem[] = [
-    makeItem({ id: 'ri-1', title: 'Item A' }),
-    makeItem({ id: 'ri-2', title: 'Item B' }),
-  ];
-
-  it('renders a RelatedItemCard for each item', () => {
+  it('shows empty columns when no items exist (no separate empty message)', () => {
     renderPanel({
       selectedWorkRequestId: 'wr-1',
-      relatedItems: { data: twoItems, loading: false, error: null },
+      relatedItems: { data: [], loading: false, error: null },
     });
 
+    expect(screen.getByTestId(colTid.empty('todo'))).toBeInTheDocument();
+    expect(screen.getByTestId(colTid.empty('in_progress'))).toBeInTheDocument();
+    expect(screen.getByTestId(colTid.empty('blocked'))).toBeInTheDocument();
+    expect(screen.getByTestId(colTid.empty('done'))).toBeInTheDocument();
+  });
+
+  it('groups items into the correct columns by status', () => {
+    const items: RelatedItem[] = [
+      makeItem({ id: 'ri-1', title: 'Todo item', status: 'todo' }),
+      makeItem({ id: 'ri-2', title: 'Done item', status: 'done' }),
+      makeItem({ id: 'ri-3', title: 'Blocked item', status: 'blocked' }),
+    ];
+
+    renderPanel({
+      selectedWorkRequestId: 'wr-1',
+      relatedItems: { data: items, loading: false, error: null },
+    });
+
+    // 3 cards total
     const cards = screen.getAllByTestId(cardTid.card);
-    expect(cards).toHaveLength(2);
+    expect(cards).toHaveLength(3);
+
+    // Correct counts in column badges
+    expect(screen.getByTestId(colTid.count('todo'))).toHaveTextContent('1');
+    expect(screen.getByTestId(colTid.count('in_progress'))).toHaveTextContent(
+      '0',
+    );
+    expect(screen.getByTestId(colTid.count('blocked'))).toHaveTextContent('1');
+    expect(screen.getByTestId(colTid.count('done'))).toHaveTextContent('1');
   });
 
-  it('passes correct title to each card', () => {
+  it('shows column counts reflecting correct grouping', () => {
+    const items: RelatedItem[] = [
+      makeItem({ id: 'ri-1', status: 'in_progress' }),
+      makeItem({ id: 'ri-2', status: 'in_progress' }),
+      makeItem({ id: 'ri-3', status: 'done' }),
+    ];
+
     renderPanel({
       selectedWorkRequestId: 'wr-1',
-      relatedItems: { data: twoItems, loading: false, error: null },
+      relatedItems: { data: items, loading: false, error: null },
     });
 
-    const titles = screen.getAllByTestId(cardTid.title);
-    expect(titles[0]).toHaveTextContent('Item A');
-    expect(titles[1]).toHaveTextContent('Item B');
-  });
-
-  it('shows finalize chip for a done, non-finalized item', () => {
-    renderPanel({
-      selectedWorkRequestId: 'wr-1',
-      relatedItems: {
-        data: [makeItem({ status: 'done', isFinalized: false })],
-        loading: false,
-        error: null,
-      },
-    });
-
-    const chip = screen.getByTestId(cardTid.finalizeChip);
-    expect(chip).toHaveTextContent('Finalize');
-  });
-
-  it('shows allowed transition chips based on item status', () => {
-    renderPanel({
-      selectedWorkRequestId: 'wr-1',
-      relatedItems: {
-        data: [makeItem({ status: 'in_progress' })],
-        loading: false,
-        error: null,
-      },
-    });
-
-    // in_progress → [blocked, done]
-    expect(
-      screen.getByTestId(cardTid.transitionChip('blocked')),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByTestId(cardTid.transitionChip('done')),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId(colTid.count('todo'))).toHaveTextContent('0');
+    expect(screen.getByTestId(colTid.count('in_progress'))).toHaveTextContent(
+      '2',
+    );
+    expect(screen.getByTestId(colTid.count('blocked'))).toHaveTextContent('0');
+    expect(screen.getByTestId(colTid.count('done'))).toHaveTextContent('1');
   });
 });
 
 // ---------------------------------------------------------------------------
-// Header / Divider visibility
+// Header visibility
 // ---------------------------------------------------------------------------
 
-describe('header and divider', () => {
+describe('header', () => {
+  it('shown when items are loaded (even if empty)', () => {
+    renderPanel({
+      selectedWorkRequestId: 'wr-1',
+      relatedItems: { data: [], loading: false, error: null },
+    });
+    expect(screen.getByTestId(tid.header)).toBeInTheDocument();
+  });
+
   it('shown when items exist and not loading or error', () => {
     renderPanel({
       selectedWorkRequestId: 'wr-1',
@@ -205,15 +218,12 @@ describe('header and divider', () => {
         error: null,
       },
     });
-
     expect(screen.getByTestId(tid.header)).toBeInTheDocument();
-    expect(screen.getByTestId(tid.divider)).toBeInTheDocument();
   });
 
   it('hidden when no selection', () => {
     renderPanel({ selectedWorkRequestId: null });
     expect(screen.queryByTestId(tid.header)).not.toBeInTheDocument();
-    expect(screen.queryByTestId(tid.divider)).not.toBeInTheDocument();
   });
 
   it('hidden when loading', () => {
@@ -222,7 +232,6 @@ describe('header and divider', () => {
       relatedItems: { data: [], loading: true, error: null },
     });
     expect(screen.queryByTestId(tid.header)).not.toBeInTheDocument();
-    expect(screen.queryByTestId(tid.divider)).not.toBeInTheDocument();
   });
 
   it('hidden when error', () => {
@@ -231,15 +240,5 @@ describe('header and divider', () => {
       relatedItems: { data: [], loading: false, error: 'fail' },
     });
     expect(screen.queryByTestId(tid.header)).not.toBeInTheDocument();
-    expect(screen.queryByTestId(tid.divider)).not.toBeInTheDocument();
-  });
-
-  it('hidden when items list is empty', () => {
-    renderPanel({
-      selectedWorkRequestId: 'wr-1',
-      relatedItems: { data: [], loading: false, error: null },
-    });
-    expect(screen.queryByTestId(tid.header)).not.toBeInTheDocument();
-    expect(screen.queryByTestId(tid.divider)).not.toBeInTheDocument();
   });
 });

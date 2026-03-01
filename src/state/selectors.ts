@@ -9,6 +9,7 @@ import type {
   RelatedItemStatus,
   WorkRequestId,
 } from '../domain/types';
+import { RELATED_ITEM_STATUSES } from '../domain/types';
 import type { AppState } from './reducer';
 
 // --- Work Requests --------------------------------------------------------
@@ -70,6 +71,23 @@ export const selectWorkRequestRequiresAttention = (
   if (items.length === 0) return false;
   const hasFinalized = items.some((ri) => ri.isFinalized);
   return !hasFinalized;
+};
+
+// --- Related Items grouped by status (kanban columns) ---------------------
+
+export type RelatedItemsByStatus = Record<RelatedItemStatus, RelatedItem[]>;
+
+export const selectRelatedItemsGroupedByStatus = (
+  state: AppState,
+): RelatedItemsByStatus => {
+  const initial = Object.fromEntries(
+    RELATED_ITEM_STATUSES.map((s) => [s, [] as RelatedItem[]]),
+  ) as RelatedItemsByStatus;
+
+  return state.relatedItems.data.reduce<RelatedItemsByStatus>((acc, item) => {
+    acc[item.status].push(item);
+    return acc;
+  }, initial);
 };
 
 // --- Allowed transitions --------------------------------------------------

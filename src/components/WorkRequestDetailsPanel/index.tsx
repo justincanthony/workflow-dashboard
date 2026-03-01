@@ -3,20 +3,18 @@ import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
-import Divider from '@mui/material/Divider';
+import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import { canFinalize, canUnfinalize } from '../../domain/rules';
 import type { RelatedItemStatus } from '../../domain/types';
+import { RELATED_ITEM_STATUSES } from '../../domain/types';
 import { useAppState } from '../../state/hooks';
 import {
-  selectAllowedTransitions,
-  selectIsUpdating,
-  selectItemRequiresAttention,
   selectRelatedItems,
+  selectRelatedItemsGroupedByStatus,
   selectSelectedWorkRequestId,
 } from '../../state/selectors';
-import RelatedItemCard from '../RelatedItemCard';
+import KanbanColumn from '../KanbanColumn';
 import { WorkRequestDetailsPanelTestIds as tid } from './WorkRequestDetailsPanelTestIds';
 
 type Props = {
@@ -105,55 +103,13 @@ const WorkRequestDetailsPanel = ({
 }: Props) => {
   const state = useAppState();
   const selectedId = selectSelectedWorkRequestId(state);
-  const { data: relatedItems, loading, error } = selectRelatedItems(state);
+  const { loading, error } = selectRelatedItems(state);
+  const groupedItems = selectRelatedItemsGroupedByStatus(state);
 
-  // Determine content based on state
-  const renderContent = () => {
-    if (selectedId === null) return <EmptyState />;
-    if (loading) return <LoadingState />;
-    if (error) return <ErrorState message={error} onRetry={onRetry} />;
-
-    if (relatedItems.length === 0) {
-      return (
-        <Box
-          sx={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Typography
-            data-testid={tid.emptyItems}
-            variant="body2"
-            color="text.secondary"
-          >
-            No related items
-          </Typography>
-        </Box>
-      );
-    }
-
-    return (
-      <Box data-testid={tid.itemList} sx={{ px: 2, py: 1 }}>
-        {relatedItems.map((item) => (
-          <RelatedItemCard
-            key={item.id}
-            item={item}
-            allowedTransitions={selectAllowedTransitions(item)}
-            canFinalize={canFinalize(item)}
-            canUnfinalize={canUnfinalize(item)}
-            requiresAttention={selectItemRequiresAttention(state, item)}
-            isUpdating={selectIsUpdating(state, item.id)}
-            onStatusChange={(newStatus) => onStatusChange(item.id, newStatus)}
-            onFinalizeToggle={() =>
-              onFinalizeToggle(item.id, item.isFinalized, item.workRequestId)
-            }
-          />
-        ))}
-      </Box>
-    );
-  };
+  // Non-ready states: no selection, loading, or error
+  if (selectedId === null) return <EmptyState />;
+  if (loading) return <LoadingState />;
+  if (error) return <ErrorState message={error} onRetry={onRetry} />;
 
   return (
     <Box
@@ -162,25 +118,38 @@ const WorkRequestDetailsPanel = ({
         flex: 1,
         display: 'flex',
         flexDirection: 'column',
-        overflowY: 'auto',
+        overflow: 'hidden',
       }}
     >
-      {selectedId !== null && !loading && !error && relatedItems.length > 0 && (
-        <>
-          <Box sx={{ px: 2.5, pt: 2.5, pb: 1.5 }}>
-            <Typography
-              data-testid={tid.header}
-              variant="subtitle1"
-              fontWeight={700}
-              letterSpacing={0.3}
-            >
-              Related Items
-            </Typography>
-          </Box>
-          <Divider data-testid={tid.divider} />
-        </>
-      )}
-      {renderContent()}
+      {/* Panel header */}
+      <Box sx={{ px: 2.5, pt: 2.5, pb: 1.5 }}>
+        <Typography
+          data-testid={tid.header}
+          variant="subtitle1"
+          fontWeight={700}
+          letterSpacing={0.3}
+        >
+          Related Items
+        </Typography>
+      </Box>
+
+      {/* Kanban board */}
+      <Stack
+        direction="row"
+        spacing={1.5}
+        data-testid={tid.kanbanBoard}
+        sx={{ flex: 1, overflow: 'hidden', px: 2, pb: 2 }}
+      >
+        {RELATED_ITEM_STATUSES.map((status) => (
+          <KanbanColumn
+            key={status}
+            status={status}
+            items={groupedItems[status]}
+            onStatusChange={onStatusChange}
+            onFinalizeToggle={onFinalizeToggle}
+          />
+        ))}
+      </Stack>
     </Box>
   );
 };

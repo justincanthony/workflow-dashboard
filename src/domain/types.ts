@@ -11,6 +11,14 @@ export type RelatedItemId = string;
 
 export type RelatedItemStatus = 'todo' | 'in_progress' | 'blocked' | 'done';
 
+/** Ordered tuple of all statuses — single iteration source for column ordering. */
+export const RELATED_ITEM_STATUSES: readonly RelatedItemStatus[] = [
+  'todo',
+  'in_progress',
+  'blocked',
+  'done',
+] as const;
+
 // --- Entities -------------------------------------------------------------
 
 export type WorkRequest = {
@@ -35,10 +43,10 @@ export type RelatedItem = {
 // --- Status Chip Colors ---------------------------------------------------
 
 export const statusChipColor: Record<RelatedItemStatus, string> = {
-  done: '#4caf50',
-  in_progress: '#9c27b0',
-  blocked: '#f44336',
-  todo: '#2196f3',
+  done: '#2e7d32',
+  in_progress: '#7b1fa2',
+  blocked: '#d32f2f',
+  todo: '#1565c0',
 };
 
 // --- Async helper ---------------------------------------------------------
