@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import {
   fetchRelatedItems,
@@ -7,16 +7,36 @@ import {
   updateRelatedItemFinalization,
   updateRelatedItemStatus,
 } from '../../api/mockApi';
+import ConfirmFinalizeDialog from '../../components/ConfirmFinalizeDialog';
 import WorkRequestDetailsPanel from '../../components/WorkRequestDetailsPanel';
 import WorkRequestsPanel from '../../components/WorkRequestsPanel';
 import type { RelatedItemStatus } from '../../domain/types';
 import { useAppDispatch, useAppState } from '../../state/hooks';
-import { selectSelectedWorkRequestId } from '../../state/selectors';
+import {
+  selectFinalizedItem,
+  selectSelectedWorkRequestId,
+} from '../../state/selectors';
+
+// Pending finalization request — stored when confirmation is needed.
+type PendingFinalization = {
+  itemId: string;
+  isFinalized: boolean;
+  workRequestId: string;
+};
 
 const DashboardPage = () => {
   const state = useAppState();
   const dispatch = useAppDispatch();
   const selectedId = selectSelectedWorkRequestId(state);
+
+  // --- Confirmation dialog state ------------------------------------------
+  const [pendingFinalization, setPendingFinalization] =
+    useState<PendingFinalization | null>(null);
+
+  // Resolve the title of the currently-finalized item (for the dialog message).
+  const currentFinalized = pendingFinalization
+    ? selectFinalizedItem(state, pendingFinalization.workRequestId)
+    : undefined;
 
   // --- Fetch work requests on mount --------------------------------------
   useEffect(() => {
@@ -89,12 +109,10 @@ const DashboardPage = () => {
   );
 
   // --- Pessimistic finalization toggle (ADR 006) --------------------------
-  const handleFinalizeToggle = useCallback(
-    async (
-      itemId: string,
-      isFinalized: boolean,
-      workRequestId: string,
-    ) => {
+
+  /** Perform the actual finalization API call + dispatch. */
+  const executeFinalizeToggle = useCallback(
+    async (itemId: string, isFinalized: boolean, workRequestId: string) => {
       const newFinalized = !isFinalized;
 
       dispatch({
@@ -121,6 +139,48 @@ const DashboardPage = () => {
     [dispatch],
   );
 
+  /**
+   * Entry-point for the finalize toggle. If another item in the same work
+   * request is already finalized, show a confirmation dialog instead of
+   * proceeding immediately.
+   */
+  const handleFinalizeToggle = useCallback(
+    (itemId: string, isFinalized: boolean, workRequestId: string) => {
+      // Unfinalizing never displaces another item — proceed immediately.
+      if (isFinalized) {
+        executeFinalizeToggle(itemId, isFinalized, workRequestId);
+        return;
+      }
+
+      // Finalizing — check whether another item is already finalized.
+      const existing = selectFinalizedItem(state, workRequestId);
+      if (existing) {
+        // Another item is finalized → ask for confirmation.
+        setPendingFinalization({ itemId, isFinalized, workRequestId });
+      } else {
+        executeFinalizeToggle(itemId, isFinalized, workRequestId);
+      }
+    },
+    [state, executeFinalizeToggle],
+  );
+
+  // --- Confirmation dialog handlers ---------------------------------------
+
+  const handleConfirmFinalization = useCallback(() => {
+    if (pendingFinalization) {
+      executeFinalizeToggle(
+        pendingFinalization.itemId,
+        pendingFinalization.isFinalized,
+        pendingFinalization.workRequestId,
+      );
+    }
+    setPendingFinalization(null);
+  }, [pendingFinalization, executeFinalizeToggle]);
+
+  const handleCancelFinalization = useCallback(() => {
+    setPendingFinalization(null);
+  }, []);
+
   return (
     <Box
       sx={{ display: 'flex', height: '100vh', bgcolor: 'background.default' }}
@@ -130,6 +190,14 @@ const DashboardPage = () => {
         onRetry={handleRetry}
         onStatusChange={handleStatusChange}
         onFinalizeToggle={handleFinalizeToggle}
+      />
+
+      {/* Confirmation dialog: replacing an existing finalized item */}
+      <ConfirmFinalizeDialog
+        open={pendingFinalization !== null}
+        currentFinalizedTitle={currentFinalized?.title ?? ''}
+        onConfirm={handleConfirmFinalization}
+        onCancel={handleCancelFinalization}
       />
     </Box>
   );
