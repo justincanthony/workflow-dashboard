@@ -16,14 +16,16 @@ npm run dev
 
 ## Scripts
 
-| Script                 | Description                         |
-| ---------------------- | ----------------------------------- |
-| `npm run dev`          | Start Vite dev server with HMR      |
-| `npm run build`        | Type-check and build for production |
-| `npm run lint`         | Run ESLint                          |
-| `npm run format`       | Format all files with Prettier      |
-| `npm run format:check` | Check formatting (CI-friendly)      |
-| `npm run preview`      | Preview the production build        |
+| Script                  | Description                         |
+| ----------------------- | ----------------------------------- |
+| `npm run dev`           | Start Vite dev server with HMR      |
+| `npm run build`         | Type-check and build for production |
+| `npm run lint`          | Run ESLint                          |
+| `npm run format`        | Format all files with Prettier      |
+| `npm run format:check`  | Check formatting (CI-friendly)      |
+| `npm run preview`       | Preview the production build        |
+| `npm test`              | Run tests once via Vitest           |
+| `npm run test:coverage` | Run tests with coverage             |
 
 ## Editor Setup
 

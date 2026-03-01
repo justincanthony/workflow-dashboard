@@ -55,7 +55,7 @@ type RelatedItemCardProps = {
 const cardSx = (updating: boolean) =>
   ({
     mb: 1.5,
-    pointerEvents: updating ? 'none' as const : 'auto' as const,
+    pointerEvents: updating ? ('none' as const) : ('auto' as const),
     opacity: updating ? 0.6 : 1,
     transition: 'opacity 200ms ease-in-out',
   }) as const;
@@ -90,19 +90,13 @@ const RelatedItemCard = ({
 
           {needsAttention && (
             <Tooltip title="Requires attention" arrow>
-              <ReportProblemOutlinedIcon
-                fontSize="small"
-                color="warning"
-              />
+              <ReportProblemOutlinedIcon fontSize="small" color="warning" />
             </Tooltip>
           )}
 
           {item.isFinalized && (
             <Tooltip title="Finalized" arrow>
-              <CheckCircleOutlineRoundedIcon
-                fontSize="small"
-                color="success"
-              />
+              <CheckCircleOutlineRoundedIcon fontSize="small" color="success" />
             </Tooltip>
           )}
         </Stack>
@@ -130,7 +124,9 @@ const RelatedItemCard = ({
 
       {/* Transition + finalization controls */}
       {(allowedTransitions.length > 0 || hasFinalizeAction) && (
-        <CardActions sx={{ px: 2, pb: 1.5, pt: 0, flexWrap: 'wrap', gap: 0.75 }}>
+        <CardActions
+          sx={{ px: 2, pb: 1.5, pt: 0, flexWrap: 'wrap', gap: 0.75 }}
+        >
           {allowedTransitions.map((target) => (
             <Chip
               key={target}
