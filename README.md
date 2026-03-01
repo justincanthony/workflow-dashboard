@@ -1,6 +1,20 @@
 # Workflow Dashboard UI
 
-A React + TypeScript + Vite application for managing work requests and related items.
+A React + TypeScript + Vite dashboard for managing **Work Requests** and their **Related Items**. The project emphasises clean domain modeling, predictable state management, and strict architectural boundaries.
+
+## Tech Stack
+
+| Layer        | Technology                                    |
+| ------------ | --------------------------------------------- |
+| Framework    | React 19                                      |
+| Language     | TypeScript 5.9 (strict mode)                  |
+| Build        | Vite 7                                        |
+| UI Library   | MUI (Material UI) 7                           |
+| State        | React Context + `useReducer` (pessimistic updates) |
+| Testing      | Vitest 4 · Testing Library (React + jest-dom) |
+| Linting      | ESLint 9 · eslint-config-prettier             |
+| Formatting   | Prettier                                      |
+| Git Hooks    | Husky (pre-commit: lint + test)               |
 
 ## Prerequisites
 
@@ -10,22 +24,77 @@ A React + TypeScript + Vite application for managing work requests and related i
 
 ```bash
 nvm use          # if using nvm
-npm install
+npm install      # also sets up Husky git hooks via `prepare`
 npm run dev
 ```
 
 ## Scripts
 
-| Script                  | Description                         |
-| ----------------------- | ----------------------------------- |
-| `npm run dev`           | Start Vite dev server with HMR      |
-| `npm run build`         | Type-check and build for production |
-| `npm run lint`          | Run ESLint                          |
-| `npm run format`        | Format all files with Prettier      |
-| `npm run format:check`  | Check formatting (CI-friendly)      |
-| `npm run preview`       | Preview the production build        |
-| `npm test`              | Run tests once via Vitest           |
-| `npm run test:coverage` | Run tests with coverage             |
+| Script                  | Description                          |
+| ----------------------- | ------------------------------------ |
+| `npm run dev`           | Start Vite dev server with HMR       |
+| `npm run build`         | Type-check and build for production  |
+| `npm run lint`          | Run ESLint                           |
+| `npm run format`        | Format all files with Prettier       |
+| `npm run format:check`  | Check formatting (CI-friendly)       |
+| `npm run preview`       | Preview the production build         |
+| `npm test`              | Run tests once via Vitest            |
+| `npm run test:coverage` | Run tests with coverage              |
+
+## Project Structure
+
+```
+src/
+├── api/              # Mock API layer + normalization
+├── components/       # Presentational components (folder-per-component)
+│   ├── RelatedItemCard/
+│   ├── WorkRequestDetailsPanel/
+│   ├── WorkRequestListItem/
+│   └── WorkRequestsPanel/
+├── domain/           # Types, business rules, status transitions
+│   ├── types.ts      # Union types, entities, RequestState<T>
+│   └── rules.ts      # Status metadata, transitions, finalization logic
+├── pages/            # Page-level orchestration
+│   └── DashboardPage/
+└── state/            # Reducer, context, hooks, selectors
+    ├── reducer.ts
+    ├── context.tsx
+    ├── contexts.ts
+    ├── hooks.ts
+    └── selectors.ts
+```
+
+Each component/page lives in its own folder as `ComponentName/index.tsx` (see [ADR 005](docs/adr/005-folder-per-component.md)).
+
+## Domain Model
+
+**Entities:** `WorkRequest` → has many `RelatedItem`
+
+**Related Item statuses** (lifecycle):
+
+```
+todo → in_progress → done
+         ↕              ↓
+       blocked      in_progress (reopen)
+```
+
+**Key invariants:**
+
+- Only **one** `RelatedItem` per `WorkRequest` may be `isFinalized = true`.
+- Finalization requires `status === 'done'`; moving away from `done` auto-unfinalizes.
+- Invalid status transitions are rejected by the reducer.
+- "Requires attention" is derived via selectors, never stored.
+
+## Git Hooks
+
+[Husky](https://typicode.github.io/husky/) runs the following checks on every commit via `.husky/pre-commit`:
+
+```bash
+npm run lint
+npm test
+```
+
+Hooks are installed automatically when you run `npm install` (via the `prepare` script).
 
 ## Editor Setup
 
@@ -46,3 +115,11 @@ Open the project in VS Code and accept the recommended extensions prompt, or ins
 ## Architecture
 
 See [AGENTS.md](AGENTS.md) for architectural principles and [docs/adr/](docs/adr/README.md) for decision records.
+
+| ADR | Title | Status |
+| --- | ----- | ------ |
+| [001](docs/adr/001-use-adrs.md) | Use ADRs to document architectural decisions | Accepted |
+| [002](docs/adr/002-single-call-work-requests.md) | API strategy — Load WorkRequests in one call | Accepted |
+| [003](docs/adr/003-finalization-clears-attention.md) | Finalization clears attention flags | Accepted |
+| [004](docs/adr/004-semantic-mui-components.md) | Semantic MUI Components | Accepted |
+| [005](docs/adr/005-folder-per-component.md) | Folder-per-Component Structure | Accepted |
