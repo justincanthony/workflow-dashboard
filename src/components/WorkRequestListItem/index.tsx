@@ -3,6 +3,8 @@ import ButtonBase from '@mui/material/ButtonBase';
 import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 
+import { WorkRequestListItemTestIds as tid } from './WorkRequestListItemTestIds';
+
 type WorkRequestListItemProps = {
   title: string;
   subtitle?: string;
@@ -21,6 +23,7 @@ const WorkRequestListItem = ({
   return (
     <ButtonBase
       onClick={onClick}
+      data-testid={tid.root}
       sx={{
         display: 'flex',
         flexDirection: 'column',
@@ -40,6 +43,7 @@ const WorkRequestListItem = ({
       <Typography
         variant="body2"
         fontWeight={selected ? 700 : 500}
+        data-testid={tid.title}
         sx={{
           overflow: 'hidden',
           textOverflow: 'ellipsis',
@@ -54,6 +58,7 @@ const WorkRequestListItem = ({
         <Typography
           variant="caption"
           color="text.secondary"
+          data-testid={tid.subtitle}
           sx={{
             overflow: 'hidden',
             textOverflow: 'ellipsis',
@@ -68,6 +73,7 @@ const WorkRequestListItem = ({
 
       {chips && chips.length > 0 ? (
         <Box
+          data-testid={tid.chipsContainer}
           sx={{
             display: 'flex',
             gap: 0.5,
@@ -81,6 +87,7 @@ const WorkRequestListItem = ({
               key={chip.label}
               label={chip.label}
               size="small"
+              data-testid={tid.chip(chip.label)}
               sx={
                 chip.color
                   ? {
