@@ -4,11 +4,11 @@ This directory contains Architecture Decision Records (ADRs) for the Workflow Da
 
 ## Index
 
-| ADR                                     | Title                                        | Status   |
-| --------------------------------------- | -------------------------------------------- | -------- |
-| [001](001-use-adrs.md)                  | Use ADRs to document architectural decisions | Accepted |
-| [002](002-single-call-work-requests.md) | API strategy — Load WorkRequests in one call | Accepted |
-| [003](003-finalization-clears-attention.md) | Finalization clears attention flags | Accepted |
+| ADR                                         | Title                                        | Status   |
+| ------------------------------------------- | -------------------------------------------- | -------- |
+| [001](001-use-adrs.md)                      | Use ADRs to document architectural decisions | Accepted |
+| [002](002-single-call-work-requests.md)     | API strategy — Load WorkRequests in one call | Accepted |
+| [003](003-finalization-clears-attention.md) | Finalization clears attention flags          | Accepted |
 
 ## Format
 
