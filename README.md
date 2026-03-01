@@ -81,6 +81,51 @@ const mockedUseContext = useContext as Mock;
 
 Return `null` to simulate "outside provider" (expect throw), or return a fake value to simulate "inside provider".
 
+### Centralised test IDs
+
+Every component with tests uses a **centralised test-ID constants file** to avoid hard-coded `data-testid` strings.
+
+```
+src/components/
+  RelatedItemCard/
+    index.tsx
+    RelatedItemCardTestIds.ts      ← test-ID constants
+    RelatedItemCard.test.tsx        ← imports test IDs
+```
+
+The constants file exports an `as const` object:
+
+```ts
+export const RelatedItemCardTestIds = {
+  card: 'related-item-card',
+  title: 'related-item-title',
+  // Use a function for dynamic IDs:
+  transitionChip: (status: string) => `related-item-transition-${status}`,
+} as const;
+```
+
+**Rules:**
+
+- The **component** imports the constants and applies them via `data-testid={tid.xyz}`.
+- The **test file** imports the same constants — never hard-codes ID strings.
+- All queries use `getByTestId(tid.*)` / `queryByTestId(tid.*)`.
+- Prefix IDs with the component's kebab-case name to avoid collisions.
+- Use a **function** for IDs that vary by data.
+
+### Test helper pattern
+
+Each component test defines a `render*` helper merging default props with overrides:
+
+```ts
+const renderCard = (overrides: PartialProps = {}) => {
+  const props = { ...defaultProps, onClick: vi.fn(), ...overrides };
+  const result = render(<MyComponent {...props} />);
+  return { ...result, props };
+};
+```
+
+This keeps individual `it` blocks focused on a single assertion.
+
 ## Project Structure
 
 ```

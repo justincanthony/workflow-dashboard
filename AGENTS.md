@@ -493,7 +493,61 @@ const mockedUseContext = useContext as Mock;
 - Call `vi.restoreAllMocks()` in `afterEach` to avoid leaking between tests.
 - Do **not** use `renderHook` for these tests — it requires a DOM environment.
 
-## 10.4 General Test Guidelines
+## 10.4 Centralised Test IDs
+
+Every component that has tests must use a **centralised test-ID constants file**.
+
+### File layout
+
+```
+src/components/
+  RelatedItemCard/
+    index.tsx
+    RelatedItemCardTestIds.ts      ← test-ID constants
+    RelatedItemCard.test.tsx        ← imports test IDs
+```
+
+### Constants file pattern
+
+Create a `<ComponentName>TestIds.ts` file in the component folder:
+
+```ts
+export const RelatedItemCardTestIds = {
+  card: 'related-item-card',
+  title: 'related-item-title',
+  description: 'related-item-description',
+  // Use a function for dynamic IDs:
+  transitionChip: (status: string) => `related-item-transition-${status}`,
+} as const;
+```
+
+### Rules
+
+- **Component** imports the constants and applies them via `data-testid={tid.xyz}`.
+- **Test file** imports the same constants — never hard-codes `data-testid` strings.
+- All queries in tests use `getByTestId(tid.*)` / `queryByTestId(tid.*)`.
+- Do **not** query by text content, CSS class, or role when a test ID exists.
+- Prefix all IDs with the component's kebab-case name (e.g., `related-item-*`,
+  `work-request-list-item-*`) to avoid collisions.
+- Use a **function** for IDs that vary by data (see `transitionChip` above).
+- Every new presentational component must include this file before tests are added.
+
+### Test helper pattern
+
+Each component test file should define a `render*` helper that merges default
+props with overrides, mirroring this shape:
+
+```ts
+const renderCard = (overrides: PartialProps = {}) => {
+  const props = { ...defaultProps, onClick: vi.fn(), ...overrides };
+  const result = render(<MyComponent {...props} />);
+  return { ...result, props };
+};
+```
+
+This keeps individual `it` blocks focused on a single assertion.
+
+## 10.5 General Test Guidelines
 
 - Prefer unit tests for domain logic, reducers, selectors, and hooks.
 - Keep tests focused: one behaviour per `it` block.
