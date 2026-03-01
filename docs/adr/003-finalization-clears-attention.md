@@ -15,7 +15,7 @@ attention indicators.
 
 At the `WorkRequest` level the old selector combined two conditions with OR
 (`!hasFinalized || anyNotDone`), meaning a WorkRequest could never clear its
-attention flag unless *every* related item reached `done` **and** one was
+attention flag unless _every_ related item reached `done` **and** one was
 finalized — an unrealistic expectation for losing alternatives.
 
 ## Decision
