@@ -1,27 +1,30 @@
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
-import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
-import ListItemText from '@mui/material/ListItemText';
 import Typography from '@mui/material/Typography';
 
-import { statusMeta } from '../domain/rules';
-import type { RelatedItem } from '../domain/types';
-import { statusChipColor } from '../domain/types';
+import {
+  canFinalize,
+  canUnfinalize,
+} from '../domain/rules';
+import type { RelatedItemStatus } from '../domain/types';
 import { useAppState } from '../state/hooks';
 import {
+  selectAllowedTransitions,
+  selectIsUpdating,
+  selectItemRequiresAttention,
   selectRelatedItems,
   selectSelectedWorkRequestId,
 } from '../state/selectors';
+import RelatedItemCard from './RelatedItemCard';
 
 type Props = {
   onRetry: () => void;
+  onStatusChange: (itemId: string, newStatus: RelatedItemStatus) => void;
+  onFinalizeToggle: (itemId: string) => void;
 };
 
 // --- Sub-components (internal) --------------------------------------------
@@ -84,41 +87,13 @@ const ErrorState = ({
   </Box>
 );
 
-const RelatedItemRow = ({ item }: { item: RelatedItem }) => (
-  <ListItem
-    sx={{ px: 2, py: 1 }}
-    secondaryAction={
-      item.isFinalized ? (
-        <CheckCircleIcon
-          fontSize="small"
-          sx={{ color: 'success.main' }}
-          titleAccess="Finalized"
-        />
-      ) : undefined
-    }
-  >
-    <ListItemText
-      primary={item.title}
-      secondary={
-        <Chip
-          label={statusMeta[item.status].label}
-          size="small"
-          sx={{
-            mt: 0.5,
-            bgcolor: statusChipColor[item.status],
-            color: '#fff',
-            fontWeight: 600,
-            fontSize: '0.7rem',
-          }}
-        />
-      }
-    />
-  </ListItem>
-);
-
 // --- Main component -------------------------------------------------------
 
-const WorkRequestDetailsPanel = ({ onRetry }: Props) => {
+const WorkRequestDetailsPanel = ({
+  onRetry,
+  onStatusChange,
+  onFinalizeToggle,
+}: Props) => {
   const state = useAppState();
   const selectedId = selectSelectedWorkRequestId(state);
   const { data: relatedItems, loading, error } = selectRelatedItems(state);
@@ -147,11 +122,21 @@ const WorkRequestDetailsPanel = ({ onRetry }: Props) => {
     }
 
     return (
-      <List disablePadding>
+      <Box sx={{ px: 2, py: 1 }}>
         {relatedItems.map((item) => (
-          <RelatedItemRow key={item.id} item={item} />
+          <RelatedItemCard
+            key={item.id}
+            item={item}
+            allowedTransitions={selectAllowedTransitions(item)}
+            canFinalize={canFinalize(item)}
+            canUnfinalize={canUnfinalize(item)}
+            requiresAttention={selectItemRequiresAttention(state, item)}
+            isUpdating={selectIsUpdating(state, item.id)}
+            onStatusChange={(newStatus) => onStatusChange(item.id, newStatus)}
+            onFinalizeToggle={() => onFinalizeToggle(item.id)}
+          />
         ))}
-      </List>
+      </Box>
     );
   };
 

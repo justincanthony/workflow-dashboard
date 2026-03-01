@@ -39,22 +39,37 @@ export const selectFinalizedItem = (
 export const selectItemsRequiringAttention = (
   state: AppState,
   workRequestId: WorkRequestId,
-): RelatedItem[] =>
-  selectRelatedItemsByWorkRequest(state, workRequestId).filter(
+): RelatedItem[] => {
+  const finalized = selectFinalizedItem(state, workRequestId);
+  if (finalized) return []; // WR is resolved — no items need attention
+  return selectRelatedItemsByWorkRequest(state, workRequestId).filter(
     requiresAttention,
   );
+};
+
+// --- Per-item attention (finalization-aware) --------------------------------
+
+export const selectItemRequiresAttention = (
+  state: AppState,
+  item: RelatedItem,
+): boolean => {
+  if (!requiresAttention(item)) return false;
+  const finalized = selectFinalizedItem(state, item.workRequestId);
+  return !finalized; // suppress when WR already has a finalized item
+};
 
 // --- WorkRequest requires attention ---------------------------------------
-// (!hasFinalizedItem) OR (any related item status !== "done")
+// A WorkRequest needs attention when it has no finalized related item.
+// Once finalized, the WR is considered resolved regardless of sibling statuses.
 
 export const selectWorkRequestRequiresAttention = (
   state: AppState,
   workRequestId: WorkRequestId,
 ): boolean => {
   const items = selectRelatedItemsByWorkRequest(state, workRequestId);
+  if (items.length === 0) return false;
   const hasFinalized = items.some((ri) => ri.isFinalized);
-  const anyNotDone = items.some(requiresAttention);
-  return !hasFinalized || anyNotDone;
+  return !hasFinalized;
 };
 
 // --- Allowed transitions --------------------------------------------------
