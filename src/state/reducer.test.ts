@@ -1,9 +1,9 @@
 // @vitest-environment node
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { RelatedItem, WorkRequest } from '../domain/types';
-import { appReducer, initialState } from './reducer';
 import type { AppAction, AppState } from './reducer';
+import { appReducer, initialState } from './reducer';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -317,13 +317,12 @@ describe('WORK_REQUEST_SELECTED', () => {
 // Invariant: invalid status transition rejected
 // ---------------------------------------------------------------------------
 
-describe('Invariant — invalid status transition rejected', () => {
-  it('returns data unchanged and warns on invalid transition', () => {
+describe('Invariant — self-transition rejected', () => {
+  it('returns data unchanged and warns on self-transition', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     const existing = makeItem({ status: 'todo' });
-    // todo → done is NOT allowed (must go through in_progress first)
-    const updated = { ...existing, status: 'done' as const };
+    const updated = { ...existing, status: 'todo' as const };
 
     const prev = stateWith({
       relatedItems: { data: [existing], loading: false, error: null },
@@ -340,14 +339,28 @@ describe('Invariant — invalid status transition rejected', () => {
     expect(next.updatingRelatedItemIds).not.toHaveProperty('ri-1');
     // console.warn called
     expect(warnSpy).toHaveBeenCalledWith(
-      'Invalid transition rejected: todo → done',
+      'Invalid transition rejected: todo → todo',
     );
 
     warnSpy.mockRestore();
   });
 
-  it('rejects todo → blocked', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  it('accepts todo → done (any-to-any allowed)', () => {
+    const existing = makeItem({ status: 'todo' });
+    const updated = { ...existing, status: 'done' as const };
+
+    const prev = stateWith({
+      relatedItems: { data: [existing], loading: false, error: null },
+    });
+    const next = appReducer(prev, {
+      type: 'UPDATE_RELATED_ITEM_STATUS_SUCCEEDED',
+      payload: updated,
+    });
+
+    expect(next.relatedItems.data[0].status).toBe('done');
+  });
+
+  it('accepts todo → blocked (any-to-any allowed)', () => {
     const existing = makeItem({ status: 'todo' });
     const updated = { ...existing, status: 'blocked' as const };
 
@@ -359,9 +372,7 @@ describe('Invariant — invalid status transition rejected', () => {
       payload: updated,
     });
 
-    expect(next.relatedItems.data[0].status).toBe('todo');
-    expect(warnSpy).toHaveBeenCalled();
-    warnSpy.mockRestore();
+    expect(next.relatedItems.data[0].status).toBe('blocked');
   });
 });
 

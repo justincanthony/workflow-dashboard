@@ -2,7 +2,7 @@
 // Selectors — Derive meaning from state. No business rules in UI.
 // ---------------------------------------------------------------------------
 
-import { requiresAttention, statusTransitions } from '../domain/rules';
+import { requiresAttention } from '../domain/rules';
 import type {
   RelatedItem,
   RelatedItemId,
@@ -94,7 +94,8 @@ export const selectRelatedItemsGroupedByStatus = (
 
 export const selectAllowedTransitions = (
   item: RelatedItem,
-): RelatedItemStatus[] => statusTransitions[item.status];
+): RelatedItemStatus[] =>
+  RELATED_ITEM_STATUSES.filter((s) => s !== item.status);
 
 // --- Per-item updating state ----------------------------------------------
 

@@ -15,20 +15,13 @@ export const statusMeta: Record<RelatedItemStatus, { label: string }> = {
 };
 
 // --- Status Transitions ---------------------------------------------------
-
-export const statusTransitions: Record<RelatedItemStatus, RelatedItemStatus[]> =
-  {
-    todo: ['in_progress'],
-    in_progress: ['blocked', 'done'],
-    blocked: ['in_progress'],
-    done: ['in_progress'], // reopen
-  };
+// Any status may transition to any other status (except itself).
 
 /** Check whether a transition from `from` → `to` is allowed. */
 export const isValidTransition = (
   from: RelatedItemStatus,
   to: RelatedItemStatus,
-): boolean => statusTransitions[from].includes(to);
+): boolean => from !== to;
 
 // --- Finalization Rules ---------------------------------------------------
 

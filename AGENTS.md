@@ -293,23 +293,24 @@ UI must not hardcode status labels.
 
 done is not terminal (items may be reopened).
 
-## 6.3 Status Transitions (explicit)
+## 6.3 Status Transitions (unrestricted)
 
-Allowed transitions must be defined in one place:
+Any status may transition to any other status except itself.
+See [ADR 007](docs/adr/007-unrestricted-status-transitions.md).
 
 ```ts
-export const statusTransitions: Record<RelatedItemStatus, RelatedItemStatus[]> =
-  {
-    todo: ['in_progress'],
-    in_progress: ['blocked', 'done'],
-    blocked: ['in_progress'],
-    done: ['in_progress'], // reopen
-  };
+export const isValidTransition = (
+  from: RelatedItemStatus,
+  to: RelatedItemStatus,
+): boolean => from !== to;
 ```
+
+The UI dropdown shows all lanes except the item's current lane, derived via
+`RELATED_ITEM_STATUSES.filter(s => s !== item.status)`.
 
 Reducer must enforce:
 
-Only valid transitions may occur.
+Self-transitions are rejected.
 
 Finalization rules (below) must be preserved.
 

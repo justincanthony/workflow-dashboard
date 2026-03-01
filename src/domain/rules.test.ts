@@ -7,7 +7,6 @@ import {
   isValidTransition,
   requiresAttention,
   statusMeta,
-  statusTransitions,
 } from './rules';
 import type { RelatedItem, RelatedItemStatus } from './types';
 
@@ -48,67 +47,17 @@ describe('statusMeta', () => {
 });
 
 // ---------------------------------------------------------------------------
-// statusTransitions
-// ---------------------------------------------------------------------------
-
-describe('statusTransitions', () => {
-  it('covers exactly the 4 known statuses', () => {
-    expect(Object.keys(statusTransitions).sort()).toEqual(
-      [...ALL_STATUSES].sort(),
-    );
-  });
-
-  it('todo → [in_progress]', () => {
-    expect(statusTransitions.todo).toEqual(['in_progress']);
-  });
-
-  it('in_progress → [blocked, done]', () => {
-    expect(statusTransitions.in_progress).toEqual(['blocked', 'done']);
-  });
-
-  it('blocked → [in_progress]', () => {
-    expect(statusTransitions.blocked).toEqual(['in_progress']);
-  });
-
-  it('done → [in_progress] (reopen)', () => {
-    expect(statusTransitions.done).toEqual(['in_progress']);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// isValidTransition — exhaustive 4×4 matrix
+// isValidTransition — any-to-any (except self)
 // ---------------------------------------------------------------------------
 
 describe('isValidTransition', () => {
-  // Build an explicit expected-result map for every (from, to) pair.
-  const expected: Record<string, boolean> = {
-    'todo→todo': false,
-    'todo→in_progress': true,
-    'todo→blocked': false,
-    'todo→done': false,
-
-    'in_progress→todo': false,
-    'in_progress→in_progress': false,
-    'in_progress→blocked': true,
-    'in_progress→done': true,
-
-    'blocked→todo': false,
-    'blocked→in_progress': true,
-    'blocked→blocked': false,
-    'blocked→done': false,
-
-    'done→todo': false,
-    'done→in_progress': true,
-    'done→blocked': false,
-    'done→done': false,
-  };
-
   const pairs = ALL_STATUSES.flatMap((from) =>
-    ALL_STATUSES.map((to) => ({ from, to, key: `${from}→${to}` })),
+    ALL_STATUSES.map((to) => ({ from, to })),
   );
 
-  it.each(pairs)('$from → $to should be $key', ({ from, to, key }) => {
-    expect(isValidTransition(from, to)).toBe(expected[key]);
+  it.each(pairs)('$from → $to is valid when from ≠ to', ({ from, to }) => {
+    const expected = from !== to;
+    expect(isValidTransition(from, to)).toBe(expected);
   });
 });
 
