@@ -9,6 +9,7 @@ import type {
   RelatedItemId,
   RequestState,
   WorkRequest,
+  WorkRequestId,
 } from '../domain/types';
 
 // --- Application State ----------------------------------------------------
@@ -18,6 +19,7 @@ export type AppState = {
   workRequests: RequestState<WorkRequest[]>;
   relatedItems: RequestState<RelatedItem[]>;
   updatingRelatedItemIds: Record<RelatedItemId, boolean>;
+  selectedWorkRequestId: WorkRequestId | null;
 };
 
 export const initialState: AppState = {
@@ -25,6 +27,7 @@ export const initialState: AppState = {
   workRequests: { data: [], loading: false, error: null },
   relatedItems: { data: [], loading: false, error: null },
   updatingRelatedItemIds: {},
+  selectedWorkRequestId: null,
 };
 
 // --- Actions (discriminated union) ----------------------------------------
@@ -59,12 +62,14 @@ export type AppAction =
     }
   | {
       type: 'UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED';
-      payload: { updated: RelatedItem; workRequestId: string };
+      payload: { updated: RelatedItem; workRequestId: WorkRequestId };
     }
   | {
       type: 'UPDATE_RELATED_ITEM_FINALIZATION_FAILED';
       payload: { id: RelatedItemId; error: string };
-    };
+    }
+  // Selection
+  | { type: 'WORK_REQUEST_SELECTED'; payload: WorkRequestId | null };
 
 // --- Helpers --------------------------------------------------------------
 
@@ -275,6 +280,14 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
           action.payload.id,
           false,
         ),
+      };
+
+    // ---- Selection --------------------------------------------------------
+    case 'WORK_REQUEST_SELECTED':
+      return {
+        ...state,
+        selectedWorkRequestId: action.payload,
+        relatedItems: { data: [], loading: false, error: null },
       };
 
     default:

@@ -19,6 +19,9 @@ export const selectOrganizations = (state: AppState) => state.organizations;
 
 export const selectWorkRequests = (state: AppState) => state.workRequests;
 
+export const selectSelectedWorkRequestId = (state: AppState) =>
+  state.selectedWorkRequestId;
+
 // --- Related Items --------------------------------------------------------
 
 export const selectRelatedItems = (state: AppState) => state.relatedItems;
