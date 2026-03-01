@@ -47,11 +47,11 @@ npm run dev
 
 **File placement:** Co-locate tests next to the code they exercise.
 
-| Code under test | Test file location |
-| --- | --- |
-| `src/domain/rules.ts` | `src/domain/rules.test.ts` |
-| `src/state/reducer.ts` | `src/state/reducer.test.ts` |
-| `src/state/hooks.ts` | `src/state/hooks.test.ts` |
+| Code under test                | Test file location                |
+| ------------------------------ | --------------------------------- |
+| `src/domain/rules.ts`          | `src/domain/rules.test.ts`        |
+| `src/state/reducer.ts`         | `src/state/reducer.test.ts`       |
+| `src/state/hooks.ts`           | `src/state/hooks.test.ts`         |
 | `src/components/Foo/index.tsx` | `src/components/Foo/Foo.test.tsx` |
 
 ### jsdom ESM limitation
