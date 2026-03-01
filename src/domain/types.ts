@@ -37,6 +37,15 @@ export type RelatedItem = {
   isFinalized: boolean;
 };
 
+// --- Status Chip Colors ---------------------------------------------------
+
+export const statusChipColor: Record<RelatedItemStatus, string> = {
+  done: '#4caf50',
+  in_progress: '#9c27b0',
+  blocked: '#f44336',
+  todo: '#2196f3',
+};
+
 // --- Async helper ---------------------------------------------------------
 
 export type RequestState<T> = {

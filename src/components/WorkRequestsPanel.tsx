@@ -2,7 +2,29 @@ import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 
+import WorkRequestListItem from './WorkRequestListItem';
+
 const SIDEBAR_WIDTH = 320;
+
+const PLACEHOLDER_ITEMS = [
+  {
+    id: '1',
+    title: 'Homepage Redesign',
+    subtitle: 'Acme Corp',
+  },
+  {
+    id: '2',
+    title: 'API Integration',
+    subtitle: 'Globex Inc',
+    chips: [{ label: 'Needs Attention', color: '#ff9800' }],
+  },
+  {
+    id: '3',
+    title: 'Mobile App Launch',
+    subtitle: 'Initech',
+    chips: [{ label: 'Needs Attention', color: '#ff9800' }],
+  },
+];
 
 const WorkRequestsPanel = () => {
   return (
@@ -27,14 +49,16 @@ const WorkRequestsPanel = () => {
       <Divider />
 
       <Box sx={{ flex: 1, px: 1.5, py: 1.5 }}>
-        {/* Organization / WorkRequest list will go here */}
-        <Typography
-          variant="body2"
-          color="text.secondary"
-          sx={{ textAlign: 'center', mt: 4 }}
-        >
-          No items yet
-        </Typography>
+        {PLACEHOLDER_ITEMS.map((item) => (
+          <WorkRequestListItem
+            key={item.id}
+            title={item.title}
+            subtitle={item.subtitle}
+            chips={item.chips}
+            selected={item.id === '1'}
+            onClick={() => {}}
+          />
+        ))}
       </Box>
     </Box>
   );
