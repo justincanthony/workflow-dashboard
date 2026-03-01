@@ -141,6 +141,20 @@ If a solution makes the architecture harder to explain, it likely violates these
 
 ---
 
+## 2.10 Semantic MUI Components
+
+Use MUI's semantic, higher-level components as the standard design pattern.
+
+- `Card` / `CardContent` / `CardActions` — not `Paper` + manual `Box` layout.
+- `Stack` — not `Box sx={{ display: 'flex' }}`.
+- `Tooltip` — not `titleAccess` on icons.
+- Clickable `Chip` for compact actions where appropriate.
+
+This keeps component code consistent and idiomatic across the project.
+See [ADR 004](docs/adr/004-semantic-mui-components.md).
+
+---
+
 # 3. Core Domain Model
 
 Entities:
