@@ -1,6 +1,6 @@
 # ADR 003 — Finalization clears attention flags
 
-**Status:** Accepted
+**Status:** Superseded by [ADR 008](008-two-level-attention-model.md)
 
 ## Context
 

@@ -12,7 +12,8 @@ This directory contains Architecture Decision Records (ADRs) for the Workflow Da
 | [004](004-semantic-mui-components.md)           | Semantic MUI Components                      | Accepted |
 | [005](005-folder-per-component.md)              | Folder-per-Component Structure               | Accepted |
 | [006](006-caller-supplied-finalization-data.md) | Caller-supplied finalization data            | Accepted |
-| [007](007-unrestricted-status-transitions.md)   | Unrestricted status transitions              | Accepted |
+| [007](007-unrestricted-status-transitions.md)   | Unrestricted status transitions              | Accepted   |
+| [008](008-two-level-attention-model.md)          | Two-level attention model with per-WR cache  | Accepted   |
 
 ## Format
 
