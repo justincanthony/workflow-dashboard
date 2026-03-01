@@ -392,3 +392,26 @@ The system must always guarantee:
 - External data is normalized before entering domain logic.
 
 ---
+
+# 10. Architecture Decision Records (ADRs)
+
+Significant architectural decisions must be recorded as ADRs in `docs/adr/`.
+
+## Rules
+
+- Each ADR is a numbered Markdown file (e.g., `002-pessimistic-updates.md`).
+- Use the template at `docs/adr/TEMPLATE.md` when creating a new ADR.
+- Every new ADR must be added to the index table in `docs/adr/README.md`.
+- An ADR should capture **Context**, **Decision**, and **Consequences**.
+- Status values: `Proposed` · `Accepted` · `Deprecated` · `Superseded`.
+
+## When to write an ADR
+
+- Introducing or changing a domain modeling pattern.
+- Choosing a state management strategy or async contract.
+- Adding, removing, or replacing a dependency.
+- Any decision whose rationale a future contributor would need to understand.
+
+If a change only follows an existing pattern (no new tradeoff), an ADR is not required.
+
+---
