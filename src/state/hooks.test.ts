@@ -35,7 +35,9 @@ describe('useAppState', () => {
   });
 
   it('returns non-null state when called inside AppProvider', () => {
-    const fakeState = { workRequests: { data: [], loading: false, error: null } };
+    const fakeState = {
+      workRequests: { data: [], loading: false, error: null },
+    };
     mockedUseContext.mockReturnValue(fakeState);
     const result = useAppState();
     expect(result).not.toBeNull();
