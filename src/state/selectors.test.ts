@@ -2,9 +2,13 @@
 import { describe, expect, it } from 'vitest';
 
 import type { RelatedItem } from '../domain/types';
-import { initialState } from './reducer';
 import type { AppState } from './reducer';
-import { selectRelatedItemsGroupedByStatus } from './selectors';
+import { initialState } from './reducer';
+import {
+  selectItemRequiresAttention,
+  selectRelatedItemsGroupedByStatus,
+  selectWorkRequestRequiresAttention,
+} from './selectors';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -61,9 +65,7 @@ describe('selectRelatedItemsGroupedByStatus', () => {
   });
 
   it('always returns all 4 status keys even when only one has items', () => {
-    const items: RelatedItem[] = [
-      makeItem({ id: 'ri-1', status: 'blocked' }),
-    ];
+    const items: RelatedItem[] = [makeItem({ id: 'ri-1', status: 'blocked' })];
 
     const state = makeState({
       relatedItems: { data: items, loading: false, error: null },
@@ -95,5 +97,146 @@ describe('selectRelatedItemsGroupedByStatus', () => {
     const result = selectRelatedItemsGroupedByStatus(state);
 
     expect(result.todo.map((i) => i.id)).toEqual(['ri-1', 'ri-2', 'ri-3']);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// selectItemRequiresAttention
+// ---------------------------------------------------------------------------
+
+describe('selectItemRequiresAttention', () => {
+  it('returns true for a done, non-finalized item with no finalized sibling', () => {
+    const item = makeItem({ status: 'done', isFinalized: false });
+    const state = makeState({
+      relatedItems: { data: [item], loading: false, error: null },
+    });
+    expect(selectItemRequiresAttention(state, item)).toBe(true);
+  });
+
+  it('returns false for a done, finalized item', () => {
+    const item = makeItem({ status: 'done', isFinalized: true });
+    const state = makeState({
+      relatedItems: { data: [item], loading: false, error: null },
+    });
+    expect(selectItemRequiresAttention(state, item)).toBe(false);
+  });
+
+  it('returns false for non-done statuses', () => {
+    const state = makeState();
+    expect(
+      selectItemRequiresAttention(state, makeItem({ status: 'todo' })),
+    ).toBe(false);
+    expect(
+      selectItemRequiresAttention(state, makeItem({ status: 'in_progress' })),
+    ).toBe(false);
+    expect(
+      selectItemRequiresAttention(state, makeItem({ status: 'blocked' })),
+    ).toBe(false);
+  });
+
+  it('suppresses attention when a sibling is finalized', () => {
+    const doneItem = makeItem({
+      id: 'ri-1',
+      status: 'done',
+      isFinalized: false,
+    });
+    const finalizedItem = makeItem({
+      id: 'ri-2',
+      status: 'done',
+      isFinalized: true,
+    });
+    const state = makeState({
+      relatedItems: {
+        data: [doneItem, finalizedItem],
+        loading: false,
+        error: null,
+      },
+    });
+    expect(selectItemRequiresAttention(state, doneItem)).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// selectWorkRequestRequiresAttention (cache-based)
+// ---------------------------------------------------------------------------
+
+describe('selectWorkRequestRequiresAttention', () => {
+  it('returns null when the WR has never been loaded', () => {
+    const state = makeState();
+    expect(selectWorkRequestRequiresAttention(state, 'wr-1')).toBeNull();
+  });
+
+  it('returns "none" when the cached items array is empty', () => {
+    const state = makeState({
+      relatedItemsByWorkRequest: { 'wr-1': [] },
+    });
+    expect(selectWorkRequestRequiresAttention(state, 'wr-1')).toBe('none');
+  });
+
+  it('returns "needs-attention" when a done item exists but none is finalized', () => {
+    const state = makeState({
+      relatedItemsByWorkRequest: {
+        'wr-1': [
+          makeItem({ id: 'ri-1', status: 'todo' }),
+          makeItem({ id: 'ri-2', status: 'done' }),
+        ],
+      },
+    });
+    expect(selectWorkRequestRequiresAttention(state, 'wr-1')).toBe(
+      'needs-attention',
+    );
+  });
+
+  it('returns "none" when no items are done yet', () => {
+    const state = makeState({
+      relatedItemsByWorkRequest: {
+        'wr-1': [
+          makeItem({ id: 'ri-1', status: 'todo' }),
+          makeItem({ id: 'ri-2', status: 'in_progress' }),
+        ],
+      },
+    });
+    expect(selectWorkRequestRequiresAttention(state, 'wr-1')).toBe('none');
+  });
+
+  it('returns "resolved" when an item is finalized', () => {
+    const state = makeState({
+      relatedItemsByWorkRequest: {
+        'wr-1': [
+          makeItem({ id: 'ri-1', status: 'todo' }),
+          makeItem({ id: 'ri-2', status: 'done', isFinalized: true }),
+        ],
+      },
+    });
+    expect(selectWorkRequestRequiresAttention(state, 'wr-1')).toBe('resolved');
+  });
+
+  it('returns "needs-attention" after unfinalizing the only finalized item', () => {
+    const state = makeState({
+      relatedItemsByWorkRequest: {
+        'wr-1': [
+          makeItem({ id: 'ri-1', status: 'todo' }),
+          makeItem({ id: 'ri-2', status: 'done', isFinalized: false }),
+        ],
+      },
+    });
+    expect(selectWorkRequestRequiresAttention(state, 'wr-1')).toBe(
+      'needs-attention',
+    );
+  });
+
+  it('does not affect other WRs', () => {
+    const state = makeState({
+      relatedItemsByWorkRequest: {
+        'wr-1': [makeItem({ id: 'ri-1', status: 'done', isFinalized: true })],
+        'wr-2': [
+          makeItem({ id: 'ri-2', workRequestId: 'wr-2', status: 'done' }),
+        ],
+      },
+    });
+    expect(selectWorkRequestRequiresAttention(state, 'wr-1')).toBe('resolved');
+    expect(selectWorkRequestRequiresAttention(state, 'wr-2')).toBe(
+      'needs-attention',
+    );
   });
 });

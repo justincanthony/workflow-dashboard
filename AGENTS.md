@@ -205,6 +205,10 @@ Critical invariant:
 
 This invariant must be enforced in the **state layer**, never in UI components.
 
+The attention model (§6.5, [ADR 008](docs/adr/008-two-level-attention-model.md))
+derives "requires attention" at both WorkRequest and RelatedItem levels.
+Finalization clears attention — see §6.4.
+
 ---
 
 # 4. Architectural Boundaries
@@ -326,6 +330,45 @@ Finalization is selection state:
 Do not model finalization as a lifecycle status.
 Do not introduce workflow engines.
 
+See also §6.5 for how finalization interacts with the attention model.
+
+## 6.5 Attention Model (two-level)
+
+"Requires attention" is a derived concept at two levels.
+See [ADR 008](docs/adr/008-two-level-attention-model.md).
+
+### Item-level
+
+A RelatedItem requires attention when `status === 'done' && !isFinalized`.
+This is the domain predicate `requiresAttention` in `domain/rules.ts`.
+
+The selector `selectItemRequiresAttention` composes that predicate with
+**finalization-sibling suppression**: once any sibling in the same WorkRequest
+is finalized, all item-level attention in that WR is suppressed.
+
+Items in `todo`, `in_progress`, or `blocked` never require attention — the
+kanban lane already communicates their lifecycle state.
+
+### WorkRequest-level
+
+| Badge             | Condition                                            |
+|-------------------|------------------------------------------------------|
+| Needs Attention   | ≥ 1 `done` + `!isFinalized` item, none finalized     |
+| Resolved          | A finalized item exists                               |
+| _(no badge)_      | No done items yet, or items never loaded              |
+
+Derived by `selectWorkRequestRequiresAttention`, which reads from the
+`relatedItemsByWorkRequest` cache (see §7.4).
+
+### Rules
+
+- The domain predicate (`requiresAttention`) must live in `domain/rules.ts`.
+- Selectors must call the domain predicate — never duplicate its logic inline.
+- Finalization-sibling suppression is a **selector** concern, not a domain rule.
+- WR-level attention returns a discriminated union (`WorkRequestAttention`),
+  not a boolean. Consumers must handle each case explicitly.
+- UI components must not contain attention logic — only render selector output.
+
 ---
 
 # 7. Async Contract
@@ -383,6 +426,34 @@ Async state updates must:
 
 No component should manage state independently.
 
+## 7.4 Prefetch & Per-WR Cache
+
+To support derived state (e.g., attention badges) across entities that are not
+all loaded at once, the reducer maintains a **per-WorkRequest item cache**:
+
+```ts
+relatedItemsByWorkRequest: Record<WorkRequestId, RelatedItem[]>
+```
+
+**Prefetch rules:**
+
+- On page mount, prefetch related items for all WRs in parallel after WR
+  fetch succeeds.
+- Use `Promise.allSettled` — one WR failing must not block the rest.
+- Prefetch errors are **silently dropped** (they don't affect the WR fetch
+  state). The cache entry simply won't exist for that WR.
+- Isolate the prefetch from the primary fetch: separate try/catch blocks.
+
+**Cache sync rules:**
+
+- The reducer helper `syncItemsCache` updates the cache entry for the
+  selected WR after every item mutation (`FETCH_RELATED_ITEMS_SUCCEEDED`,
+  `UPDATE_RELATED_ITEM_STATUS_SUCCEEDED`,
+  `UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED`).
+- The helper must **defensively filter** items by `workRequestId` — never
+  assume `relatedItems.data` contains only items for the selected WR.
+- `WORK_REQUEST_SELECTED` resets `relatedItems` but preserves the cache.
+
 ---
 
 # 8. Defensive API Normalization
@@ -438,8 +509,11 @@ The system must always guarantee:
 
 - Only one RelatedItem per WorkRequest may have `isFinalized = true`.
 - Invalid status transitions are rejected.
-- "Requires attention" is derived, not stored.
+- "Requires attention" is derived, not stored — at both item and WR level (§6.5).
+- Domain predicates are the single source of truth — selectors compose them,
+  never duplicate their logic.
 - Async state is explicit and observable.
+- The per-WR item cache is kept in sync on every item mutation (§7.4).
 - External data is normalized before entering domain logic.
 
 ---

@@ -4,14 +4,25 @@ import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 
 import { useAppDispatch, useAppState } from '../../state/hooks';
+import type { WorkRequestAttention } from '../../state/selectors';
 import {
   selectSelectedWorkRequestId,
+  selectWorkRequestRequiresAttention,
   selectWorkRequests,
 } from '../../state/selectors';
 import WorkRequestListItem from '../WorkRequestListItem';
 import { WorkRequestsPanelTestIds as tid } from './WorkRequestsPanelTestIds';
 
 const SIDEBAR_WIDTH = 320;
+
+/** Chip configuration keyed by attention state. */
+const attentionChipConfig: Record<
+  Exclude<WorkRequestAttention, 'none' | null>,
+  { label: string; color: string }
+> = {
+  'needs-attention': { label: 'Needs Attention', color: '#ed6c02' },
+  resolved: { label: 'Resolved', color: '#2e7d32' },
+};
 
 const WorkRequestsPanel = () => {
   const state = useAppState();
@@ -81,17 +92,29 @@ const WorkRequestsPanel = () => {
 
         {!loading &&
           !error &&
-          workRequests.map((wr) => (
-            <WorkRequestListItem
-              key={wr.id}
-              title={wr.title}
-              subtitle={wr.organizationName}
-              selected={wr.id === selectedId}
-              onClick={() =>
-                dispatch({ type: 'WORK_REQUEST_SELECTED', payload: wr.id })
-              }
-            />
-          ))}
+          workRequests.map((wr) => {
+            const attention = selectWorkRequestRequiresAttention(state, wr.id);
+            const chipDef =
+              attention === 'needs-attention' || attention === 'resolved'
+                ? attentionChipConfig[attention]
+                : undefined;
+
+            return (
+              <WorkRequestListItem
+                key={wr.id}
+                title={wr.title}
+                subtitle={wr.organizationName}
+                selected={wr.id === selectedId}
+                chips={chipDef ? [chipDef] : undefined}
+                onClick={() =>
+                  dispatch({
+                    type: 'WORK_REQUEST_SELECTED',
+                    payload: wr.id,
+                  })
+                }
+              />
+            );
+          })}
       </Box>
     </Box>
   );

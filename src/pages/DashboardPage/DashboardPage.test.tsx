@@ -186,9 +186,13 @@ describe('DashboardPage', () => {
     });
 
     it('shows error when related items fetch fails with Error', async () => {
-      mockedFetchRelatedItems.mockRejectedValueOnce(new Error('Items fail'));
       const { user } = renderDashboard();
+      // Wait for WR list + prefetch to settle
       await screen.findByTestId(wrtid.root);
+      await waitFor(() => expect(mockedFetchRelatedItems).toHaveBeenCalled());
+
+      // Now set the rejection for the user-triggered fetch
+      mockedFetchRelatedItems.mockRejectedValueOnce(new Error('Items fail'));
       await user.click(screen.getByTestId(wrtid.root));
 
       const el = await screen.findByTestId(dptid.errorMessage);
@@ -196,9 +200,13 @@ describe('DashboardPage', () => {
     });
 
     it('shows "Unknown error" when related items fetch fails with non-Error', async () => {
-      mockedFetchRelatedItems.mockRejectedValueOnce('oops');
       const { user } = renderDashboard();
+      // Wait for WR list + prefetch to settle
       await screen.findByTestId(wrtid.root);
+      await waitFor(() => expect(mockedFetchRelatedItems).toHaveBeenCalled());
+
+      // Now set the rejection for the user-triggered fetch
+      mockedFetchRelatedItems.mockRejectedValueOnce('oops');
       await user.click(screen.getByTestId(wrtid.root));
 
       const el = await screen.findByTestId(dptid.errorMessage);
@@ -341,10 +349,13 @@ describe('DashboardPage', () => {
 
   describe('retry', () => {
     it('re-fetches related items after clicking Retry', async () => {
-      mockedFetchRelatedItems.mockRejectedValueOnce(new Error('Temp error'));
-
       const { user } = renderDashboard();
+      // Wait for WR list + prefetch to settle
       await screen.findByTestId(wrtid.root);
+      await waitFor(() => expect(mockedFetchRelatedItems).toHaveBeenCalled());
+
+      // Set rejection for the user-triggered fetch
+      mockedFetchRelatedItems.mockRejectedValueOnce(new Error('Temp error'));
       await user.click(screen.getByTestId(wrtid.root));
 
       // Error state visible
@@ -359,7 +370,8 @@ describe('DashboardPage', () => {
 
       // Items appear
       await screen.findByTestId(dptid.kanbanBoard);
-      expect(mockedFetchRelatedItems).toHaveBeenCalledTimes(2);
+      // prefetch(1) + user-click-fail(1) + retry(1) = 3 calls
+      expect(mockedFetchRelatedItems).toHaveBeenCalledTimes(3);
     });
   });
 });

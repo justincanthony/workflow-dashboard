@@ -10,7 +10,7 @@ import {
 import ConfirmFinalizeDialog from '../../components/ConfirmFinalizeDialog';
 import WorkRequestDetailsPanel from '../../components/WorkRequestDetailsPanel';
 import WorkRequestsPanel from '../../components/WorkRequestsPanel';
-import type { RelatedItemStatus } from '../../domain/types';
+import type { RelatedItem, RelatedItemStatus } from '../../domain/types';
 import { useAppDispatch, useAppState } from '../../state/hooks';
 import {
   selectFinalizedItem,
@@ -42,8 +42,10 @@ const DashboardPage = () => {
   useEffect(() => {
     const load = async () => {
       dispatch({ type: 'FETCH_WORK_REQUESTS_REQUESTED' });
+
+      let workRequests;
       try {
-        const workRequests = await getWorkRequests();
+        workRequests = await getWorkRequests();
         dispatch({
           type: 'FETCH_WORK_REQUESTS_SUCCEEDED',
           payload: workRequests,
@@ -51,6 +53,33 @@ const DashboardPage = () => {
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Unknown error';
         dispatch({ type: 'FETCH_WORK_REQUESTS_FAILED', payload: message });
+        return;
+      }
+
+      // Prefetch related items for every WR so the sidebar can show
+      // attention badges on first render. Uses allSettled so one WR
+      // failing doesn't block the rest.
+      const results = await Promise.allSettled(
+        workRequests.map(async (wr) => {
+          const items = await fetchRelatedItems(wr.id);
+          return [wr.id, items] as const;
+        }),
+      );
+
+      type PrefetchEntry = readonly [string, RelatedItem[]];
+
+      const fulfilled = results
+        .filter(
+          (r): r is PromiseFulfilledResult<PrefetchEntry> =>
+            r.status === 'fulfilled',
+        )
+        .map((r) => r.value);
+
+      if (fulfilled.length > 0) {
+        dispatch({
+          type: 'PREFETCH_RELATED_ITEMS_SUCCEEDED',
+          payload: Object.fromEntries(fulfilled),
+        });
       }
     };
 

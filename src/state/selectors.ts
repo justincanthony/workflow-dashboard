@@ -23,12 +23,6 @@ export const selectSelectedWorkRequestId = (state: AppState) =>
 
 export const selectRelatedItems = (state: AppState) => state.relatedItems;
 
-export const selectRelatedItemsByWorkRequest = (
-  state: AppState,
-  workRequestId: WorkRequestId,
-): RelatedItem[] =>
-  state.relatedItems.data.filter((ri) => ri.workRequestId === workRequestId);
-
 export const selectFinalizedItem = (
   state: AppState,
   workRequestId: WorkRequestId,
@@ -37,18 +31,10 @@ export const selectFinalizedItem = (
     (ri) => ri.workRequestId === workRequestId && ri.isFinalized,
   );
 
-export const selectItemsRequiringAttention = (
-  state: AppState,
-  workRequestId: WorkRequestId,
-): RelatedItem[] => {
-  const finalized = selectFinalizedItem(state, workRequestId);
-  if (finalized) return []; // WR is resolved — no items need attention
-  return selectRelatedItemsByWorkRequest(state, workRequestId).filter(
-    requiresAttention,
-  );
-};
-
-// --- Per-item attention (finalization-aware) --------------------------------
+// --- Per-item attention ----------------------------------------------------
+// An item requires attention when it is done + not finalized.
+// However, once *any* sibling in the same WR is finalized the decision is
+// made — all attention is suppressed for that WR's items.
 
 export const selectItemRequiresAttention = (
   state: AppState,
@@ -59,18 +45,31 @@ export const selectItemRequiresAttention = (
   return !finalized; // suppress when WR already has a finalized item
 };
 
-// --- WorkRequest requires attention ---------------------------------------
-// A WorkRequest needs attention when it has no finalized related item.
-// Once finalized, the WR is considered resolved regardless of sibling statuses.
+// --- WorkRequest-level attention (cache-based) ----------------------------
+// Derives the attention badge for a WR from the per-WR item cache.
+//
+//  'needs-attention' — at least one done+!finalized item, none finalized
+//  'resolved'        — a finalized item exists
+//  'none'            — no done items yet (nothing actionable)
+//  null              — items never loaded
+
+export type WorkRequestAttention =
+  | 'needs-attention'
+  | 'resolved'
+  | 'none'
+  | null;
 
 export const selectWorkRequestRequiresAttention = (
   state: AppState,
   workRequestId: WorkRequestId,
-): boolean => {
-  const items = selectRelatedItemsByWorkRequest(state, workRequestId);
-  if (items.length === 0) return false;
+): WorkRequestAttention => {
+  const items = state.relatedItemsByWorkRequest[workRequestId];
+  if (!items) return null; // never loaded — unknown
+  if (items.length === 0) return 'none';
   const hasFinalized = items.some((ri) => ri.isFinalized);
-  return !hasFinalized;
+  if (hasFinalized) return 'resolved';
+  const hasDoneUnfinalized = items.some(requiresAttention);
+  return hasDoneUnfinalized ? 'needs-attention' : 'none';
 };
 
 // --- Related Items grouped by status (kanban columns) ---------------------

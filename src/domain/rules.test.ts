@@ -108,12 +108,25 @@ describe('canUnfinalize', () => {
 // ---------------------------------------------------------------------------
 
 describe('requiresAttention', () => {
-  it.each<[RelatedItemStatus, boolean]>([
-    ['todo', true],
-    ['in_progress', true],
-    ['blocked', true],
-    ['done', false],
-  ])('status "%s" → %s', (status, expected) => {
-    expect(requiresAttention(makeItem({ status }))).toBe(expected);
+  it('returns true for a done, non-finalized item', () => {
+    expect(
+      requiresAttention(makeItem({ status: 'done', isFinalized: false })),
+    ).toBe(true);
   });
+
+  it('returns false for a done, finalized item', () => {
+    expect(
+      requiresAttention(makeItem({ status: 'done', isFinalized: true })),
+    ).toBe(false);
+  });
+
+  it.each<RelatedItemStatus>(['todo', 'in_progress', 'blocked'])(
+    'returns false for status "%s" regardless of finalization',
+    (status) => {
+      expect(requiresAttention(makeItem({ status }))).toBe(false);
+      expect(
+        requiresAttention(makeItem({ status, isFinalized: false })),
+      ).toBe(false);
+    },
+  );
 });

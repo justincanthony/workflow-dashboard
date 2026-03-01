@@ -16,6 +16,12 @@ import type {
 export type AppState = {
   workRequests: RequestState<WorkRequest[]>;
   relatedItems: RequestState<RelatedItem[]>;
+  /**
+   * Cache of related items keyed by WorkRequest ID.
+   * Populated as the user navigates Work Requests — enables attention
+   * derivation in the sidebar for previously-visited WRs.
+   */
+  relatedItemsByWorkRequest: Record<WorkRequestId, RelatedItem[]>;
   updatingRelatedItemIds: Record<RelatedItemId, boolean>;
   selectedWorkRequestId: WorkRequestId | null;
 };
@@ -23,6 +29,7 @@ export type AppState = {
 export const initialState: AppState = {
   workRequests: { data: [], loading: false, error: null },
   relatedItems: { data: [], loading: false, error: null },
+  relatedItemsByWorkRequest: {},
   updatingRelatedItemIds: {},
   selectedWorkRequestId: null,
 };
@@ -61,6 +68,11 @@ export type AppAction =
       type: 'UPDATE_RELATED_ITEM_FINALIZATION_FAILED';
       payload: { id: RelatedItemId; error: string };
     }
+  // Prefetch cache (sidebar attention badges)
+  | {
+      type: 'PREFETCH_RELATED_ITEMS_SUCCEEDED';
+      payload: Record<WorkRequestId, RelatedItem[]>;
+    }
   // Selection
   | { type: 'WORK_REQUEST_SELECTED'; payload: WorkRequestId | null };
 
@@ -81,6 +93,23 @@ const setUpdating = (
   const { [id]: _removed, ...rest } = record;
   void _removed;
   return rest;
+};
+
+/**
+ * Sync the per-WR cache after any mutation to relatedItems.data.
+ * Only updates the entry for the given workRequestId.
+ * Defensively filters items to those belonging to the target WR.
+ */
+const syncItemsCache = (
+  cache: Record<WorkRequestId, RelatedItem[]>,
+  workRequestId: WorkRequestId | null,
+  items: RelatedItem[],
+): Record<WorkRequestId, RelatedItem[]> => {
+  if (!workRequestId) return cache;
+  return {
+    ...cache,
+    [workRequestId]: items.filter((ri) => ri.workRequestId === workRequestId),
+  };
 };
 
 // --- Reducer --------------------------------------------------------------
@@ -108,6 +137,16 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
         },
       };
 
+    // ---- Prefetch cache (sidebar badges) ---------------------------------
+    case 'PREFETCH_RELATED_ITEMS_SUCCEEDED':
+      return {
+        ...state,
+        relatedItemsByWorkRequest: {
+          ...state.relatedItemsByWorkRequest,
+          ...action.payload,
+        },
+      };
+
     // ---- Related Items (fetch) -------------------------------------------
     case 'FETCH_RELATED_ITEMS_REQUESTED':
       return {
@@ -118,6 +157,11 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
       return {
         ...state,
         relatedItems: { data: action.payload, loading: false, error: null },
+        relatedItemsByWorkRequest: syncItemsCache(
+          state.relatedItemsByWorkRequest,
+          state.selectedWorkRequestId,
+          action.payload,
+        ),
       };
     case 'FETCH_RELATED_ITEMS_FAILED':
       return {
@@ -166,12 +210,19 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
           ? { ...updated, isFinalized: false }
           : updated;
 
+      const statusData = replaceItem(state.relatedItems.data, corrected);
+
       return {
         ...state,
         relatedItems: {
           ...state.relatedItems,
-          data: replaceItem(state.relatedItems.data, corrected),
+          data: statusData,
         },
+        relatedItemsByWorkRequest: syncItemsCache(
+          state.relatedItemsByWorkRequest,
+          state.selectedWorkRequestId,
+          statusData,
+        ),
         updatingRelatedItemIds: setUpdating(
           state.updatingRelatedItemIds,
           updated.id,
@@ -233,6 +284,11 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
       return {
         ...state,
         relatedItems: { ...state.relatedItems, data },
+        relatedItemsByWorkRequest: syncItemsCache(
+          state.relatedItemsByWorkRequest,
+          state.selectedWorkRequestId,
+          data,
+        ),
         updatingRelatedItemIds: setUpdating(
           state.updatingRelatedItemIds,
           updated.id,

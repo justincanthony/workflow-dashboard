@@ -34,7 +34,10 @@ export const canUnfinalize = (item: RelatedItem): boolean => item.isFinalized;
 
 // --- Derived: "Requires Attention" ----------------------------------------
 
-// "Requires attention" is a UI-derived concept.
-// Keep this predicate status-based if you want it reused by selectors.
+// An individual item requires attention when it is done but not yet finalized.
+// This signals that the user must choose whether to finalize it.
+// Items in todo / in_progress / blocked are normal workflow — the kanban lane
+// already communicates their state.
+// Finalization-sibling suppression is handled at the selector layer.
 export const requiresAttention = (item: RelatedItem): boolean =>
-  item.status !== 'done';
+  item.status === 'done' && !item.isFinalized;

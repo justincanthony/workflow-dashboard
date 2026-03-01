@@ -58,6 +58,10 @@ describe('initialState', () => {
     expect(initialState.updatingRelatedItemIds).toEqual({});
   });
 
+  it('has an empty relatedItemsByWorkRequest cache', () => {
+    expect(initialState.relatedItemsByWorkRequest).toEqual({});
+  });
+
   it('has selectedWorkRequestId as null', () => {
     expect(initialState.selectedWorkRequestId).toBeNull();
   });
@@ -136,6 +140,7 @@ describe('FETCH_RELATED_ITEMS_SUCCEEDED', () => {
     const items = [makeItem()];
     const prev = stateWith({
       relatedItems: { data: [], loading: true, error: null },
+      selectedWorkRequestId: 'wr-1',
     });
     const next = appReducer(prev, {
       type: 'FETCH_RELATED_ITEMS_SUCCEEDED',
@@ -147,6 +152,41 @@ describe('FETCH_RELATED_ITEMS_SUCCEEDED', () => {
       loading: false,
       error: null,
     });
+  });
+
+  it('populates the relatedItemsByWorkRequest cache for the selected WR', () => {
+    const items = [makeItem({ workRequestId: 'wr-1' })];
+    const prev = stateWith({
+      selectedWorkRequestId: 'wr-1',
+      relatedItems: { data: [], loading: true, error: null },
+    });
+    const next = appReducer(prev, {
+      type: 'FETCH_RELATED_ITEMS_SUCCEEDED',
+      payload: items,
+    });
+
+    expect(next.relatedItemsByWorkRequest['wr-1']).toEqual(items);
+  });
+
+  it('preserves cache entries for other WRs', () => {
+    const existingCache = {
+      'wr-2': [makeItem({ id: 'ri-other', workRequestId: 'wr-2' })],
+    };
+    const newItems = [makeItem({ workRequestId: 'wr-1' })];
+    const prev = stateWith({
+      selectedWorkRequestId: 'wr-1',
+      relatedItemsByWorkRequest: existingCache,
+      relatedItems: { data: [], loading: true, error: null },
+    });
+    const next = appReducer(prev, {
+      type: 'FETCH_RELATED_ITEMS_SUCCEEDED',
+      payload: newItems,
+    });
+
+    expect(next.relatedItemsByWorkRequest['wr-1']).toEqual(newItems);
+    expect(next.relatedItemsByWorkRequest['wr-2']).toEqual(
+      existingCache['wr-2'],
+    );
   });
 });
 
@@ -187,6 +227,7 @@ describe('UPDATE_RELATED_ITEM_STATUS_SUCCEEDED', () => {
     const prev = stateWith({
       relatedItems: { data: [existing], loading: false, error: null },
       updatingRelatedItemIds: { 'ri-1': true },
+      selectedWorkRequestId: 'wr-1',
     });
     const next = appReducer(prev, {
       type: 'UPDATE_RELATED_ITEM_STATUS_SUCCEEDED',
@@ -195,6 +236,23 @@ describe('UPDATE_RELATED_ITEM_STATUS_SUCCEEDED', () => {
 
     expect(next.relatedItems.data[0].status).toBe('in_progress');
     expect(next.updatingRelatedItemIds).not.toHaveProperty('ri-1');
+  });
+
+  it('syncs the relatedItemsByWorkRequest cache on status update', () => {
+    const existing = makeItem({ status: 'todo' });
+    const updated = { ...existing, status: 'in_progress' as const };
+    const prev = stateWith({
+      relatedItems: { data: [existing], loading: false, error: null },
+      selectedWorkRequestId: 'wr-1',
+    });
+    const next = appReducer(prev, {
+      type: 'UPDATE_RELATED_ITEM_STATUS_SUCCEEDED',
+      payload: updated,
+    });
+
+    expect(next.relatedItemsByWorkRequest['wr-1']?.[0].status).toBe(
+      'in_progress',
+    );
   });
 });
 
@@ -235,6 +293,7 @@ describe('UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED', () => {
     const prev = stateWith({
       relatedItems: { data: [existing], loading: false, error: null },
       updatingRelatedItemIds: { 'ri-1': true },
+      selectedWorkRequestId: 'wr-1',
     });
     const next = appReducer(prev, {
       type: 'UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED',
@@ -251,6 +310,7 @@ describe('UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED', () => {
     const prev = stateWith({
       relatedItems: { data: [existing], loading: false, error: null },
       updatingRelatedItemIds: { 'ri-1': true },
+      selectedWorkRequestId: 'wr-1',
     });
     const next = appReducer(prev, {
       type: 'UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED',
@@ -258,6 +318,21 @@ describe('UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED', () => {
     });
 
     expect(next.relatedItems.data[0].isFinalized).toBe(false);
+  });
+
+  it('syncs the relatedItemsByWorkRequest cache on finalization', () => {
+    const existing = makeItem({ status: 'done', isFinalized: false });
+    const updated = { ...existing, isFinalized: true };
+    const prev = stateWith({
+      relatedItems: { data: [existing], loading: false, error: null },
+      selectedWorkRequestId: 'wr-1',
+    });
+    const next = appReducer(prev, {
+      type: 'UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED',
+      payload: { updated, workRequestId: 'wr-1' },
+    });
+
+    expect(next.relatedItemsByWorkRequest['wr-1']?.[0].isFinalized).toBe(true);
   });
 });
 
@@ -300,6 +375,22 @@ describe('WORK_REQUEST_SELECTED', () => {
       loading: false,
       error: null,
     });
+  });
+
+  it('preserves the relatedItemsByWorkRequest cache on selection change', () => {
+    const cachedItems = [makeItem({ workRequestId: 'wr-1' })];
+    const prev = stateWith({
+      selectedWorkRequestId: 'wr-1',
+      relatedItemsByWorkRequest: { 'wr-1': cachedItems },
+      relatedItems: { data: cachedItems, loading: false, error: null },
+    });
+    const next = appReducer(prev, {
+      type: 'WORK_REQUEST_SELECTED',
+      payload: 'wr-99',
+    });
+
+    expect(next.selectedWorkRequestId).toBe('wr-99');
+    expect(next.relatedItemsByWorkRequest['wr-1']).toEqual(cachedItems);
   });
 
   it('accepts null to deselect', () => {

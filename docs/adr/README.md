@@ -8,7 +8,7 @@ This directory contains Architecture Decision Records (ADRs) for the Workflow Da
 | ----------------------------------------------- | -------------------------------------------- | -------- |
 | [001](001-use-adrs.md)                          | Use ADRs to document architectural decisions | Accepted |
 | [002](002-single-call-work-requests.md)         | API strategy — Load WorkRequests in one call | Accepted |
-| [003](003-finalization-clears-attention.md)     | Finalization clears attention flags          | Accepted |
+| [003](003-finalization-clears-attention.md)     | Finalization clears attention flags          | Superseded by 008 |
 | [004](004-semantic-mui-components.md)           | Semantic MUI Components                      | Accepted |
 | [005](005-folder-per-component.md)              | Folder-per-Component Structure               | Accepted |
 | [006](006-caller-supplied-finalization-data.md) | Caller-supplied finalization data            | Accepted |
