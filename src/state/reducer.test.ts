@@ -1,0 +1,549 @@
+// @vitest-environment node
+import { describe, it, expect, vi } from 'vitest';
+
+import type { RelatedItem, WorkRequest } from '../domain/types';
+import { appReducer, initialState } from './reducer';
+import type { AppAction, AppState } from './reducer';
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+const makeItem = (overrides: Partial<RelatedItem> = {}): RelatedItem => ({
+  id: 'ri-1',
+  workRequestId: 'wr-1',
+  title: 'Test item',
+  status: 'todo',
+  isFinalized: false,
+  ...overrides,
+});
+
+const makeWR = (overrides: Partial<WorkRequest> = {}): WorkRequest => ({
+  id: 'wr-1',
+  organizationId: 'org-1',
+  organizationName: 'Acme',
+  title: 'WR 1',
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-01T00:00:00Z',
+  ...overrides,
+});
+
+const stateWith = (overrides: Partial<AppState>): AppState => ({
+  ...initialState,
+  ...overrides,
+});
+
+// ---------------------------------------------------------------------------
+// initialState
+// ---------------------------------------------------------------------------
+
+describe('initialState', () => {
+  it('has empty work requests with loading false and no error', () => {
+    expect(initialState.workRequests).toEqual({
+      data: [],
+      loading: false,
+      error: null,
+    });
+  });
+
+  it('has empty related items with loading false and no error', () => {
+    expect(initialState.relatedItems).toEqual({
+      data: [],
+      loading: false,
+      error: null,
+    });
+  });
+
+  it('has an empty updatingRelatedItemIds record', () => {
+    expect(initialState.updatingRelatedItemIds).toEqual({});
+  });
+
+  it('has selectedWorkRequestId as null', () => {
+    expect(initialState.selectedWorkRequestId).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// FETCH_WORK_REQUESTS_*
+// ---------------------------------------------------------------------------
+
+describe('FETCH_WORK_REQUESTS_REQUESTED', () => {
+  it('sets loading true and clears error', () => {
+    const prev = stateWith({
+      workRequests: { data: [], loading: false, error: 'old error' },
+    });
+    const next = appReducer(prev, { type: 'FETCH_WORK_REQUESTS_REQUESTED' });
+
+    expect(next.workRequests.loading).toBe(true);
+    expect(next.workRequests.error).toBeNull();
+  });
+});
+
+describe('FETCH_WORK_REQUESTS_SUCCEEDED', () => {
+  it('stores the payload, sets loading false and error null', () => {
+    const wrs = [makeWR()];
+    const prev = stateWith({
+      workRequests: { data: [], loading: true, error: null },
+    });
+    const next = appReducer(prev, {
+      type: 'FETCH_WORK_REQUESTS_SUCCEEDED',
+      payload: wrs,
+    });
+
+    expect(next.workRequests).toEqual({
+      data: wrs,
+      loading: false,
+      error: null,
+    });
+  });
+});
+
+describe('FETCH_WORK_REQUESTS_FAILED', () => {
+  it('stores the error and sets loading false', () => {
+    const prev = stateWith({
+      workRequests: { data: [], loading: true, error: null },
+    });
+    const next = appReducer(prev, {
+      type: 'FETCH_WORK_REQUESTS_FAILED',
+      payload: 'Network error',
+    });
+
+    expect(next.workRequests.loading).toBe(false);
+    expect(next.workRequests.error).toBe('Network error');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// FETCH_RELATED_ITEMS_*
+// ---------------------------------------------------------------------------
+
+describe('FETCH_RELATED_ITEMS_REQUESTED', () => {
+  it('sets loading true and clears error', () => {
+    const prev = stateWith({
+      relatedItems: { data: [], loading: false, error: 'stale' },
+    });
+    const next = appReducer(prev, {
+      type: 'FETCH_RELATED_ITEMS_REQUESTED',
+    });
+
+    expect(next.relatedItems.loading).toBe(true);
+    expect(next.relatedItems.error).toBeNull();
+  });
+});
+
+describe('FETCH_RELATED_ITEMS_SUCCEEDED', () => {
+  it('stores the payload, sets loading false and error null', () => {
+    const items = [makeItem()];
+    const prev = stateWith({
+      relatedItems: { data: [], loading: true, error: null },
+    });
+    const next = appReducer(prev, {
+      type: 'FETCH_RELATED_ITEMS_SUCCEEDED',
+      payload: items,
+    });
+
+    expect(next.relatedItems).toEqual({
+      data: items,
+      loading: false,
+      error: null,
+    });
+  });
+});
+
+describe('FETCH_RELATED_ITEMS_FAILED', () => {
+  it('stores the error and sets loading false', () => {
+    const prev = stateWith({
+      relatedItems: { data: [], loading: true, error: null },
+    });
+    const next = appReducer(prev, {
+      type: 'FETCH_RELATED_ITEMS_FAILED',
+      payload: 'Timeout',
+    });
+
+    expect(next.relatedItems.loading).toBe(false);
+    expect(next.relatedItems.error).toBe('Timeout');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// UPDATE_RELATED_ITEM_STATUS_*
+// ---------------------------------------------------------------------------
+
+describe('UPDATE_RELATED_ITEM_STATUS_REQUESTED', () => {
+  it('marks the item id as updating', () => {
+    const next = appReducer(initialState, {
+      type: 'UPDATE_RELATED_ITEM_STATUS_REQUESTED',
+      payload: { id: 'ri-1' },
+    });
+
+    expect(next.updatingRelatedItemIds['ri-1']).toBe(true);
+  });
+});
+
+describe('UPDATE_RELATED_ITEM_STATUS_SUCCEEDED', () => {
+  it('replaces the item and clears updating flag on valid transition', () => {
+    const existing = makeItem({ status: 'todo' });
+    const updated = { ...existing, status: 'in_progress' as const };
+    const prev = stateWith({
+      relatedItems: { data: [existing], loading: false, error: null },
+      updatingRelatedItemIds: { 'ri-1': true },
+    });
+    const next = appReducer(prev, {
+      type: 'UPDATE_RELATED_ITEM_STATUS_SUCCEEDED',
+      payload: updated,
+    });
+
+    expect(next.relatedItems.data[0].status).toBe('in_progress');
+    expect(next.updatingRelatedItemIds).not.toHaveProperty('ri-1');
+  });
+});
+
+describe('UPDATE_RELATED_ITEM_STATUS_FAILED', () => {
+  it('sets error on relatedItems and clears updating flag', () => {
+    const prev = stateWith({
+      updatingRelatedItemIds: { 'ri-1': true },
+    });
+    const next = appReducer(prev, {
+      type: 'UPDATE_RELATED_ITEM_STATUS_FAILED',
+      payload: { id: 'ri-1', error: 'Server error' },
+    });
+
+    expect(next.relatedItems.error).toBe('Server error');
+    expect(next.updatingRelatedItemIds).not.toHaveProperty('ri-1');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// UPDATE_RELATED_ITEM_FINALIZATION_*
+// ---------------------------------------------------------------------------
+
+describe('UPDATE_RELATED_ITEM_FINALIZATION_REQUESTED', () => {
+  it('marks the item id as updating', () => {
+    const next = appReducer(initialState, {
+      type: 'UPDATE_RELATED_ITEM_FINALIZATION_REQUESTED',
+      payload: { id: 'ri-2' },
+    });
+
+    expect(next.updatingRelatedItemIds['ri-2']).toBe(true);
+  });
+});
+
+describe('UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED', () => {
+  it('replaces the item and clears updating flag when finalizing a done item', () => {
+    const existing = makeItem({ status: 'done', isFinalized: false });
+    const updated = { ...existing, isFinalized: true };
+    const prev = stateWith({
+      relatedItems: { data: [existing], loading: false, error: null },
+      updatingRelatedItemIds: { 'ri-1': true },
+    });
+    const next = appReducer(prev, {
+      type: 'UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED',
+      payload: { updated, workRequestId: 'wr-1' },
+    });
+
+    expect(next.relatedItems.data[0].isFinalized).toBe(true);
+    expect(next.updatingRelatedItemIds).not.toHaveProperty('ri-1');
+  });
+
+  it('handles unfinalizing an item', () => {
+    const existing = makeItem({ status: 'done', isFinalized: true });
+    const updated = { ...existing, isFinalized: false };
+    const prev = stateWith({
+      relatedItems: { data: [existing], loading: false, error: null },
+      updatingRelatedItemIds: { 'ri-1': true },
+    });
+    const next = appReducer(prev, {
+      type: 'UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED',
+      payload: { updated, workRequestId: 'wr-1' },
+    });
+
+    expect(next.relatedItems.data[0].isFinalized).toBe(false);
+  });
+});
+
+describe('UPDATE_RELATED_ITEM_FINALIZATION_FAILED', () => {
+  it('sets error on relatedItems and clears updating flag', () => {
+    const prev = stateWith({
+      updatingRelatedItemIds: { 'ri-1': true },
+    });
+    const next = appReducer(prev, {
+      type: 'UPDATE_RELATED_ITEM_FINALIZATION_FAILED',
+      payload: { id: 'ri-1', error: 'Conflict' },
+    });
+
+    expect(next.relatedItems.error).toBe('Conflict');
+    expect(next.updatingRelatedItemIds).not.toHaveProperty('ri-1');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// WORK_REQUEST_SELECTED
+// ---------------------------------------------------------------------------
+
+describe('WORK_REQUEST_SELECTED', () => {
+  it('sets selectedWorkRequestId and resets relatedItems', () => {
+    const prev = stateWith({
+      relatedItems: {
+        data: [makeItem()],
+        loading: false,
+        error: 'something',
+      },
+    });
+    const next = appReducer(prev, {
+      type: 'WORK_REQUEST_SELECTED',
+      payload: 'wr-99',
+    });
+
+    expect(next.selectedWorkRequestId).toBe('wr-99');
+    expect(next.relatedItems).toEqual({
+      data: [],
+      loading: false,
+      error: null,
+    });
+  });
+
+  it('accepts null to deselect', () => {
+    const prev = stateWith({ selectedWorkRequestId: 'wr-1' });
+    const next = appReducer(prev, {
+      type: 'WORK_REQUEST_SELECTED',
+      payload: null,
+    });
+
+    expect(next.selectedWorkRequestId).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Invariant: invalid status transition rejected
+// ---------------------------------------------------------------------------
+
+describe('Invariant — invalid status transition rejected', () => {
+  it('returns data unchanged and warns on invalid transition', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const existing = makeItem({ status: 'todo' });
+    // todo → done is NOT allowed (must go through in_progress first)
+    const updated = { ...existing, status: 'done' as const };
+
+    const prev = stateWith({
+      relatedItems: { data: [existing], loading: false, error: null },
+      updatingRelatedItemIds: { 'ri-1': true },
+    });
+    const next = appReducer(prev, {
+      type: 'UPDATE_RELATED_ITEM_STATUS_SUCCEEDED',
+      payload: updated,
+    });
+
+    // Data unchanged
+    expect(next.relatedItems.data[0].status).toBe('todo');
+    // Updating flag cleared
+    expect(next.updatingRelatedItemIds).not.toHaveProperty('ri-1');
+    // console.warn called
+    expect(warnSpy).toHaveBeenCalledWith(
+      'Invalid transition rejected: todo → done',
+    );
+
+    warnSpy.mockRestore();
+  });
+
+  it('rejects todo → blocked', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const existing = makeItem({ status: 'todo' });
+    const updated = { ...existing, status: 'blocked' as const };
+
+    const prev = stateWith({
+      relatedItems: { data: [existing], loading: false, error: null },
+    });
+    const next = appReducer(prev, {
+      type: 'UPDATE_RELATED_ITEM_STATUS_SUCCEEDED',
+      payload: updated,
+    });
+
+    expect(next.relatedItems.data[0].status).toBe('todo');
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Invariant: auto-unfinalize
+// ---------------------------------------------------------------------------
+
+describe('Invariant — auto-unfinalize on status change away from done', () => {
+  it('clears isFinalized when a finalized item moves away from done', () => {
+    const existing = makeItem({
+      status: 'done',
+      isFinalized: true,
+    });
+    // done → in_progress is valid (reopen)
+    const updated: RelatedItem = {
+      ...existing,
+      status: 'in_progress',
+      isFinalized: true, // API might still send true
+    };
+
+    const prev = stateWith({
+      relatedItems: { data: [existing], loading: false, error: null },
+    });
+    const next = appReducer(prev, {
+      type: 'UPDATE_RELATED_ITEM_STATUS_SUCCEEDED',
+      payload: updated,
+    });
+
+    expect(next.relatedItems.data[0].status).toBe('in_progress');
+    expect(next.relatedItems.data[0].isFinalized).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Invariant: single finalized per WorkRequest
+// ---------------------------------------------------------------------------
+
+describe('Invariant — single finalized per WorkRequest', () => {
+  it('unfinalizes existing finalized item B when item A is finalized', () => {
+    const itemA = makeItem({
+      id: 'ri-A',
+      workRequestId: 'wr-1',
+      status: 'done',
+      isFinalized: false,
+    });
+    const itemB = makeItem({
+      id: 'ri-B',
+      workRequestId: 'wr-1',
+      status: 'done',
+      isFinalized: true,
+    });
+    const itemC = makeItem({
+      id: 'ri-C',
+      workRequestId: 'wr-2', // different WR — should be unaffected
+      status: 'done',
+      isFinalized: true,
+    });
+
+    const updatedA: RelatedItem = { ...itemA, isFinalized: true };
+
+    const prev = stateWith({
+      relatedItems: {
+        data: [itemA, itemB, itemC],
+        loading: false,
+        error: null,
+      },
+      updatingRelatedItemIds: { 'ri-A': true },
+    });
+    const next = appReducer(prev, {
+      type: 'UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED',
+      payload: { updated: updatedA, workRequestId: 'wr-1' },
+    });
+
+    const dataMap = Object.fromEntries(
+      next.relatedItems.data.map((ri) => [ri.id, ri]),
+    );
+
+    expect(dataMap['ri-A'].isFinalized).toBe(true);
+    expect(dataMap['ri-B'].isFinalized).toBe(false); // unfinalized
+    expect(dataMap['ri-C'].isFinalized).toBe(true); // other WR untouched
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Invariant: finalization rejected when status ≠ done
+// ---------------------------------------------------------------------------
+
+describe('Invariant — finalization rejected when status ≠ done', () => {
+  it('returns state unchanged and warns when finalizing a non-done item', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const existing = makeItem({
+      id: 'ri-1',
+      status: 'in_progress',
+      isFinalized: false,
+    });
+    const updated: RelatedItem = { ...existing, isFinalized: true };
+
+    const prev = stateWith({
+      relatedItems: { data: [existing], loading: false, error: null },
+      updatingRelatedItemIds: { 'ri-1': true },
+    });
+    const next = appReducer(prev, {
+      type: 'UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED',
+      payload: { updated, workRequestId: 'wr-1' },
+    });
+
+    // Data unchanged
+    expect(next.relatedItems.data[0].isFinalized).toBe(false);
+    expect(next.relatedItems.data[0]).toEqual(existing);
+    // Updating flag cleared
+    expect(next.updatingRelatedItemIds).not.toHaveProperty('ri-1');
+    // Warning issued
+    expect(warnSpy).toHaveBeenCalledWith(
+      'Finalization rejected: item status is not done.',
+    );
+
+    warnSpy.mockRestore();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Edge: replaceItem when item id not in list
+// ---------------------------------------------------------------------------
+
+describe('Edge — replaceItem when item id not in list', () => {
+  it('leaves data unchanged when the updated item id does not exist', () => {
+    const existing = makeItem({ id: 'ri-1', status: 'todo' });
+    const ghost = makeItem({ id: 'ri-ghost', status: 'in_progress' });
+
+    const prev = stateWith({
+      relatedItems: { data: [existing], loading: false, error: null },
+    });
+    const next = appReducer(prev, {
+      type: 'UPDATE_RELATED_ITEM_STATUS_SUCCEEDED',
+      payload: ghost,
+    });
+
+    // The original item is still there untouched; ghost is not inserted
+    expect(next.relatedItems.data).toHaveLength(1);
+    expect(next.relatedItems.data[0].id).toBe('ri-1');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Edge: setUpdating(false) removes key from record
+// ---------------------------------------------------------------------------
+
+describe('Edge — setUpdating(false) removes key from record', () => {
+  it('removes the key entirely rather than setting it to false', () => {
+    const existing = makeItem({ status: 'todo' });
+    const updated = { ...existing, status: 'in_progress' as const };
+
+    const prev = stateWith({
+      relatedItems: { data: [existing], loading: false, error: null },
+      updatingRelatedItemIds: { 'ri-1': true, 'ri-other': true },
+    });
+    const next = appReducer(prev, {
+      type: 'UPDATE_RELATED_ITEM_STATUS_SUCCEEDED',
+      payload: updated,
+    });
+
+    expect(next.updatingRelatedItemIds).not.toHaveProperty('ri-1');
+    expect('ri-1' in next.updatingRelatedItemIds).toBe(false);
+    // Other entries preserved
+    expect(next.updatingRelatedItemIds['ri-other']).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Edge: unknown action returns state unchanged
+// ---------------------------------------------------------------------------
+
+describe('Edge — unknown action returns state unchanged', () => {
+  it('returns the same state reference for an unrecognized action type', () => {
+    const prev = stateWith({ selectedWorkRequestId: 'wr-1' });
+    // Cast to bypass the discriminated-union type check
+    const next = appReducer(
+      prev,
+      { type: 'UNKNOWN_ACTION' } as unknown as AppAction,
+    );
+
+    expect(next).toBe(prev); // referential equality
+  });
+});
