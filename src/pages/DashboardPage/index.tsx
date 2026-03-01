@@ -11,10 +11,7 @@ import WorkRequestDetailsPanel from '../../components/WorkRequestDetailsPanel';
 import WorkRequestsPanel from '../../components/WorkRequestsPanel';
 import type { RelatedItemStatus } from '../../domain/types';
 import { useAppDispatch, useAppState } from '../../state/hooks';
-import {
-  selectRelatedItems,
-  selectSelectedWorkRequestId,
-} from '../../state/selectors';
+import { selectSelectedWorkRequestId } from '../../state/selectors';
 
 const DashboardPage = () => {
   const state = useAppState();
@@ -91,14 +88,14 @@ const DashboardPage = () => {
     [dispatch],
   );
 
-  // --- Pessimistic finalization toggle ------------------------------------
+  // --- Pessimistic finalization toggle (ADR 006) --------------------------
   const handleFinalizeToggle = useCallback(
-    async (itemId: string) => {
-      const items = selectRelatedItems(state);
-      const item = items.data.find((ri) => ri.id === itemId);
-      if (!item) return;
-
-      const newFinalized = !item.isFinalized;
+    async (
+      itemId: string,
+      isFinalized: boolean,
+      workRequestId: string,
+    ) => {
+      const newFinalized = !isFinalized;
 
       dispatch({
         type: 'UPDATE_RELATED_ITEM_FINALIZATION_REQUESTED',
@@ -111,7 +108,7 @@ const DashboardPage = () => {
         );
         dispatch({
           type: 'UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED',
-          payload: { updated, workRequestId: item.workRequestId },
+          payload: { updated, workRequestId },
         });
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Unknown error';
@@ -121,7 +118,7 @@ const DashboardPage = () => {
         });
       }
     },
-    [dispatch, state],
+    [dispatch],
   );
 
   return (

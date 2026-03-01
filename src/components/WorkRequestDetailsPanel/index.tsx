@@ -22,7 +22,11 @@ import { WorkRequestDetailsPanelTestIds as tid } from './WorkRequestDetailsPanel
 type Props = {
   onRetry: () => void;
   onStatusChange: (itemId: string, newStatus: RelatedItemStatus) => void;
-  onFinalizeToggle: (itemId: string) => void;
+  onFinalizeToggle: (
+    itemId: string,
+    isFinalized: boolean,
+    workRequestId: string,
+  ) => void;
 };
 
 // --- Sub-components (internal) --------------------------------------------
@@ -142,7 +146,9 @@ const WorkRequestDetailsPanel = ({
             requiresAttention={selectItemRequiresAttention(state, item)}
             isUpdating={selectIsUpdating(state, item.id)}
             onStatusChange={(newStatus) => onStatusChange(item.id, newStatus)}
-            onFinalizeToggle={() => onFinalizeToggle(item.id)}
+            onFinalizeToggle={() =>
+              onFinalizeToggle(item.id, item.isFinalized, item.workRequestId)
+            }
           />
         ))}
       </Box>
