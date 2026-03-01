@@ -1,35 +1,68 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
+import Box from '@mui/material/Box';
+import Divider from '@mui/material/Divider';
+import Typography from '@mui/material/Typography';
 
-function App() {
-  const [count, setCount] = useState(0)
+const SIDEBAR_WIDTH = 320;
 
+const App = () => {
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
-}
+    <Box
+      sx={{ display: 'flex', height: '100vh', bgcolor: 'background.default' }}
+    >
+      {/* ── Sidebar ── */}
+      <Box
+        component="aside"
+        sx={{
+          width: SIDEBAR_WIDTH,
+          minWidth: SIDEBAR_WIDTH,
+          bgcolor: 'background.paper',
+          borderRight: 1,
+          borderColor: 'divider',
+          overflowY: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        <Box sx={{ px: 2.5, pt: 2.5, pb: 1.5 }}>
+          <Typography variant="subtitle1" fontWeight={700} letterSpacing={0.3}>
+            Work Requests
+          </Typography>
+        </Box>
+        <Divider />
 
-export default App
+        <Box sx={{ flex: 1, px: 1.5, py: 1.5 }}>
+          {/* Organization / WorkRequest list will go here */}
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ textAlign: 'center', mt: 4 }}
+          >
+            No items yet
+          </Typography>
+        </Box>
+      </Box>
+
+      {/* ── Main panel ── */}
+      <Box
+        component="main"
+        sx={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflowY: 'auto',
+          gap: 1.5,
+        }}
+      >
+        <InboxOutlinedIcon sx={{ fontSize: 48, color: 'text.disabled' }} />
+        <Typography variant="h6" color="text.secondary" fontWeight={400}>
+          Select a work request
+        </Typography>
+      </Box>
+    </Box>
+  );
+};
+
+export default App;
