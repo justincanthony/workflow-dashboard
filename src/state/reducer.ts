@@ -4,7 +4,6 @@
 
 import { isValidTransition } from '../domain/rules';
 import type {
-  Organization,
   RelatedItem,
   RelatedItemId,
   RequestState,
@@ -15,7 +14,6 @@ import type {
 // --- Application State ----------------------------------------------------
 
 export type AppState = {
-  organizations: RequestState<Organization[]>;
   workRequests: RequestState<WorkRequest[]>;
   relatedItems: RequestState<RelatedItem[]>;
   updatingRelatedItemIds: Record<RelatedItemId, boolean>;
@@ -23,7 +21,6 @@ export type AppState = {
 };
 
 export const initialState: AppState = {
-  organizations: { data: [], loading: false, error: null },
   workRequests: { data: [], loading: false, error: null },
   relatedItems: { data: [], loading: false, error: null },
   updatingRelatedItemIds: {},
@@ -33,10 +30,6 @@ export const initialState: AppState = {
 // --- Actions (discriminated union) ----------------------------------------
 
 export type AppAction =
-  // Organizations
-  | { type: 'FETCH_ORGANIZATIONS_REQUESTED' }
-  | { type: 'FETCH_ORGANIZATIONS_SUCCEEDED'; payload: Organization[] }
-  | { type: 'FETCH_ORGANIZATIONS_FAILED'; payload: string }
   // Work Requests
   | { type: 'FETCH_WORK_REQUESTS_REQUESTED' }
   | { type: 'FETCH_WORK_REQUESTS_SUCCEEDED'; payload: WorkRequest[] }
@@ -94,27 +87,6 @@ const setUpdating = (
 
 export const appReducer = (state: AppState, action: AppAction): AppState => {
   switch (action.type) {
-    // ---- Organizations ---------------------------------------------------
-    case 'FETCH_ORGANIZATIONS_REQUESTED':
-      return {
-        ...state,
-        organizations: { ...state.organizations, loading: true, error: null },
-      };
-    case 'FETCH_ORGANIZATIONS_SUCCEEDED':
-      return {
-        ...state,
-        organizations: { data: action.payload, loading: false, error: null },
-      };
-    case 'FETCH_ORGANIZATIONS_FAILED':
-      return {
-        ...state,
-        organizations: {
-          ...state.organizations,
-          loading: false,
-          error: action.payload,
-        },
-      };
-
     // ---- Work Requests ---------------------------------------------------
     case 'FETCH_WORK_REQUESTS_REQUESTED':
       return {

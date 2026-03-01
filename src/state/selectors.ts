@@ -11,10 +11,6 @@ import type {
 } from '../domain/types';
 import type { AppState } from './reducer';
 
-// --- Organizations --------------------------------------------------------
-
-export const selectOrganizations = (state: AppState) => state.organizations;
-
 // --- Work Requests --------------------------------------------------------
 
 export const selectWorkRequests = (state: AppState) => state.workRequests;

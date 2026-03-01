@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box';
 import { useEffect } from 'react';
 
-import { fetchOrganizations, fetchWorkRequests } from '../api/mockApi';
+import { getWorkRequests } from '../api/mockApi';
 import WorkRequestDetailsPanel from '../components/WorkRequestDetailsPanel';
 import WorkRequestsPanel from '../components/WorkRequestsPanel';
 import { useAppDispatch } from '../state/hooks';
@@ -11,24 +11,16 @@ const DashboardPage = () => {
 
   useEffect(() => {
     const load = async () => {
+      dispatch({ type: 'FETCH_WORK_REQUESTS_REQUESTED' });
       try {
-        dispatch({ type: 'FETCH_ORGANIZATIONS_REQUESTED' });
-        const orgs = await fetchOrganizations();
-        dispatch({ type: 'FETCH_ORGANIZATIONS_SUCCEEDED', payload: orgs });
-
-        try {
-          dispatch({ type: 'FETCH_WORK_REQUESTS_REQUESTED' });
-          const allWrs = (
-            await Promise.all(orgs.map((org) => fetchWorkRequests(org.id)))
-          ).flat();
-          dispatch({ type: 'FETCH_WORK_REQUESTS_SUCCEEDED', payload: allWrs });
-        } catch (err) {
-          const message = err instanceof Error ? err.message : 'Unknown error';
-          dispatch({ type: 'FETCH_WORK_REQUESTS_FAILED', payload: message });
-        }
+        const workRequests = await getWorkRequests();
+        dispatch({
+          type: 'FETCH_WORK_REQUESTS_SUCCEEDED',
+          payload: workRequests,
+        });
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Unknown error';
-        dispatch({ type: 'FETCH_ORGANIZATIONS_FAILED', payload: message });
+        dispatch({ type: 'FETCH_WORK_REQUESTS_FAILED', payload: message });
       }
     };
 

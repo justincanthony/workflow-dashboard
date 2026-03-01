@@ -4,7 +4,6 @@
 // ---------------------------------------------------------------------------
 
 import type {
-  Organization,
   RelatedItem,
   RelatedItemId,
   RelatedItemStatus,
@@ -15,19 +14,12 @@ import { db, delay, findOrThrow } from './mockDb';
 
 // --- Normalizers (defensive boundary) -------------------------------------
 
-const normalizeOrganization = (data: unknown): Organization => {
-  const o = data as Partial<Organization> | undefined;
-  return {
-    id: o?.id ?? '',
-    name: o?.name ?? '',
-  };
-};
-
 const normalizeWorkRequest = (data: unknown): WorkRequest => {
   const w = data as Partial<WorkRequest> | undefined;
   return {
     id: w?.id ?? '',
     organizationId: w?.organizationId ?? '',
+    organizationName: w?.organizationName ?? '',
     title: w?.title ?? '',
     description: w?.description,
     createdAt: w?.createdAt ?? '',
@@ -47,22 +39,11 @@ const normalizeRelatedItem = (data: unknown): RelatedItem => {
   };
 };
 
-// --- Organizations --------------------------------------------------------
-
-export const fetchOrganizations = async (): Promise<Organization[]> => {
-  await delay();
-  return db.organizations.map(normalizeOrganization);
-};
-
 // --- Work Requests --------------------------------------------------------
 
-export const fetchWorkRequests = async (
-  organizationId: string,
-): Promise<WorkRequest[]> => {
+export const getWorkRequests = async (): Promise<WorkRequest[]> => {
   await delay();
-  return db.workRequests
-    .filter((wr) => wr.organizationId === organizationId)
-    .map(normalizeWorkRequest);
+  return db.workRequests.map(normalizeWorkRequest);
 };
 
 export const fetchWorkRequestById = async (

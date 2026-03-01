@@ -2,21 +2,27 @@
 // Mock Database — In-memory seed data with simulated latency.
 // ---------------------------------------------------------------------------
 
-import type { Organization, RelatedItem, WorkRequest } from '../domain/types';
+import type { RelatedItem, WorkRequest } from '../domain/types';
 
 // --- Seed data ------------------------------------------------------------
 
 const now = new Date().toISOString();
 
-const organizations: Organization[] = [
-  { id: 'org-1', name: 'Acme Corp' },
-  { id: 'org-2', name: 'Globex Inc' },
-];
+/** Internal org lookup — not exposed outside the mock DB. */
+const organizationNames: Record<string, string> = {
+  'org-1': 'Acme Corp',
+  'org-2': 'Globex Inc',
+};
+
+/** Defensive org name lookup with fallback. */
+const orgName = (id: string): string =>
+  organizationNames[id] ?? 'Unknown Organization';
 
 const workRequests: WorkRequest[] = [
   {
     id: 'wr-1',
     organizationId: 'org-1',
+    organizationName: orgName('org-1'),
     title: 'Website Redesign',
     description: 'Redesign the public-facing marketing site.',
     createdAt: now,
@@ -25,6 +31,7 @@ const workRequests: WorkRequest[] = [
   {
     id: 'wr-2',
     organizationId: 'org-1',
+    organizationName: orgName('org-1'),
     title: 'API Integration',
     description: 'Integrate with the third-party payments API.',
     createdAt: now,
@@ -33,6 +40,7 @@ const workRequests: WorkRequest[] = [
   {
     id: 'wr-3',
     organizationId: 'org-2',
+    organizationName: orgName('org-2'),
     title: 'Mobile App Launch',
     description: 'Ship v1 of the mobile companion app.',
     createdAt: now,
@@ -95,7 +103,6 @@ const relatedItems: RelatedItem[] = [
 // --- Database (mutable in-memory store) -----------------------------------
 
 export const db = {
-  organizations: [...organizations],
   workRequests: [...workRequests],
   relatedItems: [...relatedItems],
 };

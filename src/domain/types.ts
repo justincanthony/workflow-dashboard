@@ -4,7 +4,6 @@
 
 // --- Identifiers (type aliases for clarity) ----------
 
-export type OrganizationId = string;
 export type WorkRequestId = string;
 export type RelatedItemId = string;
 
@@ -14,14 +13,10 @@ export type RelatedItemStatus = 'todo' | 'in_progress' | 'blocked' | 'done';
 
 // --- Entities -------------------------------------------------------------
 
-export type Organization = {
-  id: OrganizationId;
-  name: string;
-};
-
 export type WorkRequest = {
   id: WorkRequestId;
-  organizationId: OrganizationId;
+  organizationId: string;
+  organizationName: string;
   title: string;
   description?: string;
   createdAt: string; // ISO 8601

@@ -5,7 +5,6 @@ import Typography from '@mui/material/Typography';
 
 import { useAppDispatch, useAppState } from '../state/hooks';
 import {
-  selectOrganizations,
   selectSelectedWorkRequestId,
   selectWorkRequests,
 } from '../state/selectors';
@@ -18,10 +17,7 @@ const WorkRequestsPanel = () => {
   const dispatch = useAppDispatch();
 
   const { data: workRequests, loading, error } = selectWorkRequests(state);
-  const { data: organizations } = selectOrganizations(state);
   const selectedId = selectSelectedWorkRequestId(state);
-
-  const orgNameById = new Map(organizations.map((o) => [o.id, o.name]));
 
   return (
     <Box
@@ -76,7 +72,7 @@ const WorkRequestsPanel = () => {
             <WorkRequestListItem
               key={wr.id}
               title={wr.title}
-              subtitle={orgNameById.get(wr.organizationId)}
+              subtitle={wr.organizationName}
               selected={wr.id === selectedId}
               onClick={() =>
                 dispatch({ type: 'WORK_REQUEST_SELECTED', payload: wr.id })

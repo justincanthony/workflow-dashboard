@@ -145,9 +145,12 @@ If a solution makes the architecture harder to explain, it likely violates these
 
 Entities:
 
-- Organization
-- WorkRequest
+- WorkRequest (includes denormalized `organizationName` — see ADR 002)
 - RelatedItem
+
+Note: `Organization` is not a standalone domain entity. Organization identity
+is represented by `organizationId` and `organizationName` on `WorkRequest`,
+per [ADR 002](docs/adr/002-single-call-work-requests.md).
 
 Critical invariant:
 
