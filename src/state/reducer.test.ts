@@ -539,10 +539,9 @@ describe('Edge — unknown action returns state unchanged', () => {
   it('returns the same state reference for an unrecognized action type', () => {
     const prev = stateWith({ selectedWorkRequestId: 'wr-1' });
     // Cast to bypass the discriminated-union type check
-    const next = appReducer(
-      prev,
-      { type: 'UNKNOWN_ACTION' } as unknown as AppAction,
-    );
+    const next = appReducer(prev, {
+      type: 'UNKNOWN_ACTION',
+    } as unknown as AppAction);
 
     expect(next).toBe(prev); // referential equality
   });

@@ -1,15 +1,15 @@
 // @vitest-environment node
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import type { RelatedItem, RelatedItemStatus } from './types';
 import {
-  statusMeta,
-  statusTransitions,
-  isValidTransition,
   canFinalize,
   canUnfinalize,
+  isValidTransition,
   requiresAttention,
+  statusMeta,
+  statusTransitions,
 } from './rules';
+import type { RelatedItem, RelatedItemStatus } from './types';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -22,9 +22,7 @@ const ALL_STATUSES: RelatedItemStatus[] = [
   'done',
 ];
 
-const makeItem = (
-  overrides: Partial<RelatedItem> = {},
-): RelatedItem => ({
+const makeItem = (overrides: Partial<RelatedItem> = {}): RelatedItem => ({
   id: '1',
   workRequestId: 'wr-1',
   title: 'Test item',
@@ -109,12 +107,9 @@ describe('isValidTransition', () => {
     ALL_STATUSES.map((to) => ({ from, to, key: `${from}→${to}` })),
   );
 
-  it.each(pairs)(
-    '$from → $to should be $key',
-    ({ from, to, key }) => {
-      expect(isValidTransition(from, to)).toBe(expected[key]);
-    },
-  );
+  it.each(pairs)('$from → $to should be $key', ({ from, to, key }) => {
+    expect(isValidTransition(from, to)).toBe(expected[key]);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -147,9 +142,9 @@ describe('canFinalize', () => {
 
 describe('canUnfinalize', () => {
   it('returns true when item is finalized', () => {
-    expect(
-      canUnfinalize(makeItem({ status: 'done', isFinalized: true })),
-    ).toBe(true);
+    expect(canUnfinalize(makeItem({ status: 'done', isFinalized: true }))).toBe(
+      true,
+    );
   });
 
   it('returns false when item is not finalized', () => {

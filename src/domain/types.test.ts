@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { RelatedItemStatus } from './types';
 import { statusChipColor } from './types';
@@ -20,10 +20,7 @@ describe('statusChipColor', () => {
     );
   });
 
-  it.each(ALL_STATUSES)(
-    '"%s" maps to a valid hex color string',
-    (status) => {
-      expect(statusChipColor[status]).toMatch(HEX_COLOR_RE);
-    },
-  );
+  it.each(ALL_STATUSES)('"%s" maps to a valid hex color string', (status) => {
+    expect(statusChipColor[status]).toMatch(HEX_COLOR_RE);
+  });
 });
