@@ -23,6 +23,7 @@ import Typography from '@mui/material/Typography';
 import { statusMeta } from '../../domain/rules';
 import type { RelatedItem, RelatedItemStatus } from '../../domain/types';
 import { statusChipColor } from '../../domain/types';
+import { RelatedItemCardTestIds as tid } from './RelatedItemCardTestIds';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -77,33 +78,50 @@ const RelatedItemCard = ({
   const hasFinalizeAction = canFinalizeItem || canUnfinalizeItem;
 
   return (
-    <Card variant="outlined" sx={cardSx(isUpdating)}>
+    <Card variant="outlined" sx={cardSx(isUpdating)} data-testid={tid.card}>
       {/* Progress bar visible only while an update is in-flight */}
-      {isUpdating && <LinearProgress />}
+      {isUpdating && <LinearProgress data-testid={tid.progressBar} />}
 
       <CardContent sx={{ pb: 1 }}>
         {/* Title row — title text, optional attention & finalized indicators */}
         <Stack direction="row" spacing={0.75} alignItems="center">
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, flexGrow: 1 }}>
+          <Typography
+            variant="subtitle2"
+            sx={{ fontWeight: 600, flexGrow: 1 }}
+            data-testid={tid.title}
+          >
             {item.title}
           </Typography>
 
           {needsAttention && (
             <Tooltip title="Requires attention" arrow>
-              <ReportProblemOutlinedIcon fontSize="small" color="warning" />
+              <ReportProblemOutlinedIcon
+                fontSize="small"
+                color="warning"
+                data-testid={tid.attentionIcon}
+              />
             </Tooltip>
           )}
 
           {item.isFinalized && (
             <Tooltip title="Finalized" arrow>
-              <CheckCircleOutlineRoundedIcon fontSize="small" color="success" />
+              <CheckCircleOutlineRoundedIcon
+                fontSize="small"
+                color="success"
+                data-testid={tid.finalizedIcon}
+              />
             </Tooltip>
           )}
         </Stack>
 
         {/* Optional description */}
         {item.description && (
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ mt: 0.5 }}
+            data-testid={tid.description}
+          >
             {item.description}
           </Typography>
         )}
@@ -112,6 +130,7 @@ const RelatedItemCard = ({
         <Chip
           label={statusMeta[item.status].label}
           size="small"
+          data-testid={tid.statusChip}
           sx={{
             mt: 1,
             backgroundColor: statusChipColor[item.status],
@@ -136,6 +155,7 @@ const RelatedItemCard = ({
               clickable
               disabled={isUpdating}
               onClick={() => onStatusChange(target)}
+              data-testid={tid.transitionChip(target)}
               sx={{ fontSize: '0.75rem' }}
             />
           ))}
@@ -149,6 +169,7 @@ const RelatedItemCard = ({
               onClick={onFinalizeToggle}
               color={canUnfinalizeItem ? 'success' : 'default'}
               variant={canUnfinalizeItem ? 'filled' : 'outlined'}
+              data-testid={tid.finalizeChip}
               sx={{ ml: 'auto', fontSize: '0.75rem', fontWeight: 600 }}
             />
           )}
