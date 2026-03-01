@@ -443,7 +443,62 @@ The system must always guarantee:
 
 ---
 
-# 10. Architecture Decision Records (ADRs)
+# 10. Testing Conventions
+
+All tests use **Vitest** with `globals: true` (no explicit imports of `describe`, `it`, `expect`).
+
+## 10.1 File Placement
+
+- Co-locate tests next to the module they cover.
+- Domain / state tests: `module.test.ts` in the same folder.
+- Component tests: `ComponentName.test.tsx` inside the component folder.
+
+## 10.2 Environment Selection
+
+The default Vitest environment is `jsdom` (configured in `vite.config.ts`).
+
+**Known limitation:** jsdom 28 depends on `@exodus/bytes` (ESM-only), which causes `ERR_REQUIRE_ESM` in Vitest's fork-based worker. Tests that do **not** need a DOM must opt into the Node environment:
+
+```ts
+// @vitest-environment node
+```
+
+Place this comment on the **first line** of the test file.
+
+## 10.3 Testing React Hooks (vi.mock pattern)
+
+Hooks that wrap `useContext` with a null-guard can be tested without `renderHook` or a DOM by mocking React's `useContext`:
+
+```ts
+// @vitest-environment node
+import { useContext } from 'react';
+import { type Mock, vi } from 'vitest';
+
+vi.mock('react', async () => {
+  const actual = await vi.importActual<typeof import('react')>('react');
+  return { ...actual, useContext: vi.fn() };
+});
+
+const mockedUseContext = useContext as Mock;
+```
+
+**Rules:**
+
+- Return `null` from `mockedUseContext` to test the "outside provider" error path.
+- Return a fake state/dispatch to test the "inside provider" happy path.
+- Call `vi.restoreAllMocks()` in `afterEach` to avoid leaking between tests.
+- Do **not** use `renderHook` for these tests — it requires jsdom.
+
+## 10.4 General Test Guidelines
+
+- Prefer unit tests for domain logic, reducers, selectors, and hooks.
+- Keep tests focused: one behaviour per `it` block.
+- Use `vi.fn()` for function stubs; avoid `any`.
+- Avoid snapshot tests for component output.
+
+---
+
+# 11. Architecture Decision Records (ADRs)
 
 Significant architectural decisions must be recorded as ADRs in `docs/adr/`.
 
@@ -463,5 +518,3 @@ Significant architectural decisions must be recorded as ADRs in `docs/adr/`.
 - Any decision whose rationale a future contributor would need to understand.
 
 If a change only follows an existing pattern (no new tradeoff), an ADR is not required.
-
----

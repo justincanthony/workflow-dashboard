@@ -41,6 +41,46 @@ npm run dev
 | `npm test`              | Run tests once via Vitest           |
 | `npm run test:coverage` | Run tests with coverage             |
 
+## Testing
+
+**Runner:** Vitest 4 with `jsdom` as the default test environment.
+
+**File placement:** Co-locate tests next to the code they exercise.
+
+| Code under test | Test file location |
+| --- | --- |
+| `src/domain/rules.ts` | `src/domain/rules.test.ts` |
+| `src/state/reducer.ts` | `src/state/reducer.test.ts` |
+| `src/state/hooks.ts` | `src/state/hooks.test.ts` |
+| `src/components/Foo/index.tsx` | `src/components/Foo/Foo.test.tsx` |
+
+### jsdom ESM limitation
+
+jsdom 28 pulls in `@exodus/bytes` (ESM-only), which breaks Vitest's default CJS-based worker. For tests that **don't need a DOM** (pure logic, hooks with mocked context), opt out of jsdom by adding the environment comment at the top of the file:
+
+```ts
+// @vitest-environment node
+```
+
+### Testing React hooks without a DOM
+
+Use `vi.mock('react')` to stub `useContext` and control what each hook receives:
+
+```ts
+// @vitest-environment node
+import { useContext } from 'react';
+import { type Mock, vi } from 'vitest';
+
+vi.mock('react', async () => {
+  const actual = await vi.importActual<typeof import('react')>('react');
+  return { ...actual, useContext: vi.fn() };
+});
+
+const mockedUseContext = useContext as Mock;
+```
+
+Return `null` to simulate "outside provider" (expect throw), or return a fake value to simulate "inside provider".
+
 ## Project Structure
 
 ```
