@@ -17,6 +17,7 @@ import {
   selectSelectedWorkRequestId,
 } from '../../state/selectors';
 import RelatedItemCard from '../RelatedItemCard';
+import { WorkRequestDetailsPanelTestIds as tid } from './WorkRequestDetailsPanelTestIds';
 
 type Props = {
   onRetry: () => void;
@@ -28,6 +29,7 @@ type Props = {
 
 const EmptyState = () => (
   <Box
+    data-testid={tid.emptyState}
     sx={{
       flex: 1,
       display: 'flex',
@@ -46,6 +48,7 @@ const EmptyState = () => (
 
 const LoadingState = () => (
   <Box
+    data-testid={tid.loading}
     sx={{
       flex: 1,
       display: 'flex',
@@ -75,10 +78,15 @@ const ErrorState = ({
     }}
   >
     <ErrorOutlineIcon sx={{ fontSize: 48, color: 'error.main' }} />
-    <Typography variant="body1" color="error">
+    <Typography data-testid={tid.errorMessage} variant="body1" color="error">
       {message}
     </Typography>
-    <Button variant="outlined" color="error" onClick={onRetry}>
+    <Button
+      data-testid={tid.retryButton}
+      variant="outlined"
+      color="error"
+      onClick={onRetry}
+    >
       Retry
     </Button>
   </Box>
@@ -111,7 +119,11 @@ const WorkRequestDetailsPanel = ({
             justifyContent: 'center',
           }}
         >
-          <Typography variant="body2" color="text.secondary">
+          <Typography
+            data-testid={tid.emptyItems}
+            variant="body2"
+            color="text.secondary"
+          >
             No related items
           </Typography>
         </Box>
@@ -119,7 +131,7 @@ const WorkRequestDetailsPanel = ({
     }
 
     return (
-      <Box sx={{ px: 2, py: 1 }}>
+      <Box data-testid={tid.itemList} sx={{ px: 2, py: 1 }}>
         {relatedItems.map((item) => (
           <RelatedItemCard
             key={item.id}
@@ -151,6 +163,7 @@ const WorkRequestDetailsPanel = ({
         <>
           <Box sx={{ px: 2.5, pt: 2.5, pb: 1.5 }}>
             <Typography
+              data-testid={tid.header}
               variant="subtitle1"
               fontWeight={700}
               letterSpacing={0.3}
@@ -158,7 +171,7 @@ const WorkRequestDetailsPanel = ({
               Related Items
             </Typography>
           </Box>
-          <Divider />
+          <Divider data-testid={tid.divider} />
         </>
       )}
       {renderContent()}
