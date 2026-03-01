@@ -11,7 +11,7 @@ A React + TypeScript + Vite dashboard for managing **Work Requests** and their *
 | Build      | Vite 7                                             |
 | UI Library | MUI (Material UI) 7                                |
 | State      | React Context + `useReducer` (pessimistic updates) |
-| Testing    | Vitest 4 · Testing Library (React + jest-dom)      |
+| Testing    | Vitest 4 · Testing Library · happy-dom             |
 | Linting    | ESLint 9 · eslint-config-prettier                  |
 | Formatting | Prettier                                           |
 | Git Hooks  | Husky (pre-commit: lint + staged tests)            |
@@ -43,7 +43,7 @@ npm run dev
 
 ## Testing
 
-**Runner:** Vitest 4 with `jsdom` as the default test environment.
+**Runner:** Vitest 4 with `happy-dom` as the default test environment.
 
 **File placement:** Co-locate tests next to the code they exercise.
 
@@ -54,9 +54,9 @@ npm run dev
 | `src/state/hooks.ts`           | `src/state/hooks.test.ts`         |
 | `src/components/Foo/index.tsx` | `src/components/Foo/Foo.test.tsx` |
 
-### jsdom ESM limitation
+### Node environment for non-DOM tests
 
-jsdom 28 pulls in `@exodus/bytes` (ESM-only), which breaks Vitest's default CJS-based worker. For tests that **don't need a DOM** (pure logic, hooks with mocked context), opt out of jsdom by adding the environment comment at the top of the file:
+For tests that **don't need a DOM** (pure logic, hooks with mocked context), opt into the `node` environment for speed by adding the environment comment at the top of the file:
 
 ```ts
 // @vitest-environment node

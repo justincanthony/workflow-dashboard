@@ -455,9 +455,13 @@ All tests use **Vitest** with `globals: true` (no explicit imports of `describe`
 
 ## 10.2 Environment Selection
 
-The default Vitest environment is `jsdom` (configured in `vite.config.ts`).
+The default Vitest environment is `happy-dom` (configured in `vite.config.ts`).
 
-**Known limitation:** jsdom 28 depends on `@exodus/bytes` (ESM-only), which causes `ERR_REQUIRE_ESM` in Vitest's fork-based worker. Tests that do **not** need a DOM must opt into the Node environment:
+`happy-dom` replaces `jsdom` as the DOM implementation because jsdom 28 depends
+on `@exodus/bytes` (ESM-only), which causes `ERR_REQUIRE_ESM` in Vitest's
+fork-based worker. `happy-dom` avoids this issue entirely.
+
+Tests that do **not** need a DOM should opt into the Node environment for speed:
 
 ```ts
 // @vitest-environment node
@@ -487,7 +491,7 @@ const mockedUseContext = useContext as Mock;
 - Return `null` from `mockedUseContext` to test the "outside provider" error path.
 - Return a fake state/dispatch to test the "inside provider" happy path.
 - Call `vi.restoreAllMocks()` in `afterEach` to avoid leaking between tests.
-- Do **not** use `renderHook` for these tests — it requires jsdom.
+- Do **not** use `renderHook` for these tests — it requires a DOM environment.
 
 ## 10.4 General Test Guidelines
 
