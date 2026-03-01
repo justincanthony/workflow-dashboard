@@ -14,7 +14,7 @@ const ALL_STATUSES: RelatedItemStatus[] = [
 const HEX_COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 describe('statusChipColor', () => {
-  it('covers exactly the 4 known statuses', () => {
+  it('statusChipColor has entries for all statuses', () => {
     expect(Object.keys(statusChipColor).sort()).toEqual(
       [...ALL_STATUSES].sort(),
     );
