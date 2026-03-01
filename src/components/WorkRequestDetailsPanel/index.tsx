@@ -6,17 +6,17 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 
-import { canFinalize, canUnfinalize } from '../domain/rules';
-import type { RelatedItemStatus } from '../domain/types';
-import { useAppState } from '../state/hooks';
+import { canFinalize, canUnfinalize } from '../../domain/rules';
+import type { RelatedItemStatus } from '../../domain/types';
+import { useAppState } from '../../state/hooks';
 import {
   selectAllowedTransitions,
   selectIsUpdating,
   selectItemRequiresAttention,
   selectRelatedItems,
   selectSelectedWorkRequestId,
-} from '../state/selectors';
-import RelatedItemCard from './RelatedItemCard';
+} from '../../state/selectors';
+import RelatedItemCard from '../RelatedItemCard';
 
 type Props = {
   onRetry: () => void;

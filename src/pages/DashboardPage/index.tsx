@@ -6,15 +6,15 @@ import {
   getWorkRequests,
   updateRelatedItemFinalization,
   updateRelatedItemStatus,
-} from '../api/mockApi';
-import WorkRequestDetailsPanel from '../components/WorkRequestDetailsPanel';
-import WorkRequestsPanel from '../components/WorkRequestsPanel';
-import type { RelatedItemStatus } from '../domain/types';
-import { useAppDispatch, useAppState } from '../state/hooks';
+} from '../../api/mockApi';
+import WorkRequestDetailsPanel from '../../components/WorkRequestDetailsPanel';
+import WorkRequestsPanel from '../../components/WorkRequestsPanel';
+import type { RelatedItemStatus } from '../../domain/types';
+import { useAppDispatch, useAppState } from '../../state/hooks';
 import {
   selectRelatedItems,
   selectSelectedWorkRequestId,
-} from '../state/selectors';
+} from '../../state/selectors';
 
 const DashboardPage = () => {
   const state = useAppState();

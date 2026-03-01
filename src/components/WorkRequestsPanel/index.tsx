@@ -3,12 +3,12 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 
-import { useAppDispatch, useAppState } from '../state/hooks';
+import { useAppDispatch, useAppState } from '../../state/hooks';
 import {
   selectSelectedWorkRequestId,
   selectWorkRequests,
-} from '../state/selectors';
-import WorkRequestListItem from './WorkRequestListItem';
+} from '../../state/selectors';
+import WorkRequestListItem from '../WorkRequestListItem';
 
 const SIDEBAR_WIDTH = 320;
 

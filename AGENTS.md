@@ -155,6 +155,39 @@ See [ADR 004](docs/adr/004-semantic-mui-components.md).
 
 ---
 
+## 2.11 Folder-per-Component Structure
+
+Every component and page uses a **folder-per-component** layout.
+
+```
+src/components/
+  RelatedItemCard/
+    index.tsx          ← main source, default export
+    RelatedItemCard.test.tsx   ← co-located test (when added)
+  WorkRequestListItem/
+    index.tsx
+  …
+
+src/pages/
+  DashboardPage/
+    index.tsx
+  …
+```
+
+**Rules:**
+
+- New components/pages **must** be created as `ComponentName/index.tsx`.
+- Never create a flat `.tsx` file directly in `components/` or `pages/`.
+- The folder name is PascalCase and matches the component name.
+- `index.tsx` carries the component's default export.
+- Co-located files (tests, sub-components, hooks, constants) go in the same folder.
+- Import from outside using the bare folder path: `'../components/RelatedItemCard'`.
+- Do **not** create a top-level barrel re-exporting all components.
+
+See [ADR 005](docs/adr/005-folder-per-component.md).
+
+---
+
 # 3. Core Domain Model
 
 Entities:

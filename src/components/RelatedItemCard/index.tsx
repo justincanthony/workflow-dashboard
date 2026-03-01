@@ -20,9 +20,9 @@ import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
-import { statusMeta } from '../domain/rules';
-import type { RelatedItem, RelatedItemStatus } from '../domain/types';
-import { statusChipColor } from '../domain/types';
+import { statusMeta } from '../../domain/rules';
+import type { RelatedItem, RelatedItemStatus } from '../../domain/types';
+import { statusChipColor } from '../../domain/types';
 
 // ---------------------------------------------------------------------------
 // Props
