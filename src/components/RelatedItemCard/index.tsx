@@ -186,7 +186,6 @@ const RelatedItemCard = ({
             {item.description}
           </Typography>
         )}
-
       </CardContent>
 
       {/* Finalization control */}
@@ -200,7 +199,7 @@ const RelatedItemCard = ({
             clickable
             disabled={isUpdating}
             onClick={onFinalizeToggle}
-            color={canUnfinalizeItem ? 'success' : 'default'}
+            color={canUnfinalizeItem ? 'error' : 'success'}
             variant={canUnfinalizeItem ? 'filled' : 'outlined'}
             data-testid={tid.finalizeChip}
             sx={{ ml: 'auto', fontSize: '0.75rem', fontWeight: 600 }}
