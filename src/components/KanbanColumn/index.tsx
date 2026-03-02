@@ -5,8 +5,10 @@
 // Displays a header with the status label and item count, a colored accent
 // bar, and a vertically scrollable list of RelatedItemCard components.
 //
-// All derived values are passed through from the parent — this component
-// contains zero business logic.
+// Smart adapter that bridges state selectors (attention, allowed transitions,
+// updating flags) to presentational RelatedItemCard props. Items and callbacks
+// are passed from the parent; per-item derived state is resolved here via
+// useAppState + selectors.
 // ---------------------------------------------------------------------------
 
 import Card from '@mui/material/Card';
