@@ -39,7 +39,8 @@ const WorkRequestsPanel = ({ onRetry }: Props) => {
 
   return (
     <Box
-      component="aside"
+      component="nav"
+      aria-label="Work requests"
       data-testid={tid.root}
       sx={{
         width: SIDEBAR_WIDTH,

@@ -39,6 +39,7 @@ const ErrorState = ({
   retryTestId = tid.retryButton,
 }: ErrorStateProps) => (
   <Box
+    role="alert"
     data-testid={tid.root}
     sx={{
       flex: 1,

@@ -68,6 +68,8 @@ const KanbanColumn = ({
   return (
     <Card
       variant="outlined"
+      role="region"
+      aria-label={meta.label}
       data-testid={tid.column(status)}
       sx={{
         flex: 1,

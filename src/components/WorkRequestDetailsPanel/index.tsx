@@ -89,6 +89,7 @@ const WorkRequestDetailsPanel = ({
   return (
     <Box
       component="main"
+      aria-label="Work request details"
       sx={{
         flex: 1,
         display: 'flex',
