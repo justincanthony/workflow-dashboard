@@ -72,3 +72,47 @@ No new abstractions, no `useRef` indirection, no memoisation framework.
   iterates items will have the same `item` in scope and can bind identically.
 - **Trade-off:** The call site is slightly more verbose. This is acceptable
   because the data is already in scope and the intent is clearer.
+
+## Post-Decision Update — Confirmation Dialog
+
+When the confirmation dialog was added (to warn before displacing an already-
+finalized sibling), `handleFinalizeToggle` reintroduced `state` in its
+dependency array:
+
+```ts
+const handleFinalizeToggle = useCallback(
+  (itemId: string, isFinalized: boolean, workRequestId: string) => {
+    if (isFinalized) {
+      executeFinalizeToggle(itemId, isFinalized, workRequestId);
+      return;
+    }
+    const existing = selectFinalizedItem(state, workRequestId);
+    if (existing) {
+      setPendingFinalization({ itemId, isFinalized, workRequestId });
+    } else {
+      executeFinalizeToggle(itemId, isFinalized, workRequestId);
+    }
+  },
+  [state, executeFinalizeToggle], // ← state is back
+);
+```
+
+`selectFinalizedItem` needs the current state to check whether another item in
+the same WorkRequest is already finalized. This means `handleFinalizeToggle` is
+once again recreated on every state change — the original motivation for this
+ADR.
+
+The **inner** `executeFinalizeToggle` callback retains the stable `[dispatch]`-
+only dependency list, so the actual API call path is still reference-stable.
+The instability is limited to the outer guard that decides whether to show the
+dialog.
+
+Possible future mitigations (not implemented — proportional complexity, §2.1):
+
+- Pass a `hasFinalizedSibling` boolean from the call site (same pattern as
+  this ADR) to eliminate the `state` read entirely.
+- Wrap `handleFinalizeToggle` consumers in `React.memo` with a custom
+  comparator that ignores callback identity when the relevant item data has
+  not changed.
+
+Neither is warranted at the current scale.
