@@ -1,6 +1,6 @@
 # ADR 011 — CSS Grid Kanban Layout
 
-**Status:** Proposed
+**Status:** Accepted
 
 ## Context
 

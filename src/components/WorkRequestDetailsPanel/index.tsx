@@ -1,7 +1,6 @@
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
-import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import type { RelatedItemStatus } from '../../domain/types';
@@ -110,11 +109,17 @@ const WorkRequestDetailsPanel = ({
       </Box>
 
       {/* Kanban board */}
-      <Stack
-        direction="row"
-        spacing={1.5}
+      <Box
         data-testid={tid.kanbanBoard}
-        sx={{ flex: 1, overflow: 'hidden', px: 2, pb: 2 }}
+        sx={{
+          flex: 1,
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+          gap: 1.5,
+          overflow: 'auto',
+          px: 2,
+          pb: 2,
+        }}
       >
         {RELATED_ITEM_STATUSES.map((status) => (
           <KanbanColumn
@@ -125,7 +130,7 @@ const WorkRequestDetailsPanel = ({
             onFinalizeToggle={onFinalizeToggle}
           />
         ))}
-      </Stack>
+      </Box>
     </Box>
   );
 };

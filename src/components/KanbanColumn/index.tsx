@@ -72,7 +72,6 @@ const KanbanColumn = ({
       aria-label={meta.label}
       data-testid={tid.column(status)}
       sx={{
-        flex: 1,
         minWidth: 0,
         display: 'flex',
         flexDirection: 'column',
