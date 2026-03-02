@@ -1,6 +1,4 @@
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Snackbar from '@mui/material/Snackbar';
 import { useCallback, useEffect, useState } from 'react';
 
 import {
@@ -10,6 +8,7 @@ import {
   updateRelatedItemStatus,
 } from '../../api/mockApi';
 import ConfirmFinalizeDialog from '../../components/ConfirmFinalizeDialog';
+import ErrorSnackbar from '../../components/ErrorSnackbar';
 import WorkRequestDetailsPanel from '../../components/WorkRequestDetailsPanel';
 import WorkRequestsPanel from '../../components/WorkRequestsPanel';
 import type { RelatedItem, RelatedItemStatus } from '../../domain/types';
@@ -240,20 +239,7 @@ const DashboardPage = () => {
       />
 
       {/* Dismissable update-error alert */}
-      <Snackbar
-        open={updateError !== null}
-        onClose={handleDismissUpdateError}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert
-          severity="error"
-          variant="filled"
-          onClose={handleDismissUpdateError}
-          data-testid="update-error-alert"
-        >
-          {updateError} — please try again.
-        </Alert>
-      </Snackbar>
+      <ErrorSnackbar error={updateError} onDismiss={handleDismissUpdateError} />
     </Box>
   );
 };
