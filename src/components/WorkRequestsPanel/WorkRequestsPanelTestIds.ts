@@ -11,5 +11,6 @@ export const WorkRequestsPanelTestIds = {
   loading: 'work-requests-panel-loading',
   errorMessage: 'work-requests-panel-error',
   emptyMessage: 'work-requests-panel-empty',
+  retryButton: 'work-requests-panel-retry',
   list: 'work-requests-panel-list',
 } as const;

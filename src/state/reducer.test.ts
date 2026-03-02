@@ -257,8 +257,10 @@ describe('UPDATE_RELATED_ITEM_STATUS_SUCCEEDED', () => {
 });
 
 describe('UPDATE_RELATED_ITEM_STATUS_FAILED', () => {
-  it('sets error on relatedItems and clears updating flag', () => {
+  it('sets updateError and clears updating flag without touching relatedItems', () => {
+    const items = [makeItem()];
     const prev = stateWith({
+      relatedItems: { data: items, loading: false, error: null },
       updatingRelatedItemIds: { 'ri-1': true },
     });
     const next = appReducer(prev, {
@@ -266,7 +268,9 @@ describe('UPDATE_RELATED_ITEM_STATUS_FAILED', () => {
       payload: { id: 'ri-1', error: 'Server error' },
     });
 
-    expect(next.relatedItems.error).toBe('Server error');
+    expect(next.updateError).toBe('Server error');
+    expect(next.relatedItems.error).toBeNull();
+    expect(next.relatedItems.data).toBe(items);
     expect(next.updatingRelatedItemIds).not.toHaveProperty('ri-1');
   });
 });
@@ -337,8 +341,10 @@ describe('UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED', () => {
 });
 
 describe('UPDATE_RELATED_ITEM_FINALIZATION_FAILED', () => {
-  it('sets error on relatedItems and clears updating flag', () => {
+  it('sets updateError and clears updating flag without touching relatedItems', () => {
+    const items = [makeItem({ status: 'done' })];
     const prev = stateWith({
+      relatedItems: { data: items, loading: false, error: null },
       updatingRelatedItemIds: { 'ri-1': true },
     });
     const next = appReducer(prev, {
@@ -346,8 +352,22 @@ describe('UPDATE_RELATED_ITEM_FINALIZATION_FAILED', () => {
       payload: { id: 'ri-1', error: 'Conflict' },
     });
 
-    expect(next.relatedItems.error).toBe('Conflict');
+    expect(next.updateError).toBe('Conflict');
+    expect(next.relatedItems.error).toBeNull();
+    expect(next.relatedItems.data).toBe(items);
     expect(next.updatingRelatedItemIds).not.toHaveProperty('ri-1');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// DISMISS_UPDATE_ERROR
+// ---------------------------------------------------------------------------
+
+describe('DISMISS_UPDATE_ERROR', () => {
+  it('clears the transient update error', () => {
+    const prev = stateWith({ updateError: 'Something went wrong' });
+    const next = appReducer(prev, { type: 'DISMISS_UPDATE_ERROR' });
+    expect(next.updateError).toBeNull();
   });
 });
 
@@ -363,6 +383,7 @@ describe('WORK_REQUEST_SELECTED', () => {
         loading: false,
         error: 'something',
       },
+      updateError: 'stale error',
     });
     const next = appReducer(prev, {
       type: 'WORK_REQUEST_SELECTED',
@@ -375,6 +396,7 @@ describe('WORK_REQUEST_SELECTED', () => {
       loading: false,
       error: null,
     });
+    expect(next.updateError).toBeNull();
   });
 
   it('preserves the relatedItemsByWorkRequest cache on selection change', () => {

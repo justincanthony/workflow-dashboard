@@ -416,6 +416,23 @@ Track saving state per item:
 
 - `updatingRelatedItemIds: Record<RelatedItemId, boolean>`
 
+### Error Separation
+
+Fetch errors and update errors are handled differently.
+See [ADR 009](docs/adr/009-transient-update-errors.md).
+
+- **Fetch errors** → `workRequests.error` / `relatedItems.error` → replaces
+  content with a shared `ErrorState` component (icon + message + optional
+  retry button).
+- **Update errors** → `updateError: string | null` → displayed in a
+  dismissable `Snackbar` + `Alert`. The existing UI remains visible.
+- `DISMISS_UPDATE_ERROR` clears the transient error.
+- `WORK_REQUEST_SELECTED` also resets `updateError`.
+
+The shared `ErrorState` component lives at `components/ErrorState/` and
+accepts `messageTestId` / `retryTestId` override props so each consumer
+panel keeps its own backward-compatible test IDs.
+
 ## 7.3 No Implicit Side Effects
 
 Async state updates must:

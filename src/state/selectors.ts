@@ -100,3 +100,8 @@ export const selectAllowedTransitions = (
 
 export const selectIsUpdating = (state: AppState, id: RelatedItemId): boolean =>
   !!state.updatingRelatedItemIds[id];
+
+// --- Transient update error -----------------------------------------------
+
+export const selectUpdateError = (state: AppState): string | null =>
+  state.updateError;

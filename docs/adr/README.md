@@ -14,6 +14,7 @@ This directory contains Architecture Decision Records (ADRs) for the Workflow Da
 | [006](006-caller-supplied-finalization-data.md) | Caller-supplied finalization data            | Accepted |
 | [007](007-unrestricted-status-transitions.md)   | Unrestricted status transitions              | Accepted   |
 | [008](008-two-level-attention-model.md)          | Two-level attention model with per-WR cache  | Accepted   |
+| [009](009-transient-update-errors.md)            | Transient update errors (Snackbar)           | Accepted   |
 
 ## Format
 

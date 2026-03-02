@@ -252,7 +252,7 @@ describe('DashboardPage', () => {
       });
     });
 
-    it('shows error on Error rejection', async () => {
+    it('shows error snackbar on Error rejection and keeps kanban visible', async () => {
       mockedUpdateRelatedItemStatus.mockRejectedValueOnce(
         new Error('Status fail'),
       );
@@ -262,11 +262,13 @@ describe('DashboardPage', () => {
       await user.click(within(cards[0]).getByTestId(ritid.kebabButton));
       await user.click(screen.getByTestId(ritid.kebabMenuItem('done')));
 
-      const el = await screen.findByTestId(dptid.errorMessage);
-      expect(el).toHaveTextContent('Status fail');
+      const alert = await screen.findByTestId('update-error-alert');
+      expect(alert).toHaveTextContent('Status fail');
+      // Kanban board remains visible
+      expect(screen.getByTestId(dptid.kanbanBoard)).toBeInTheDocument();
     });
 
-    it('shows "Unknown error" on non-Error rejection', async () => {
+    it('shows "Unknown error" snackbar on non-Error rejection', async () => {
       mockedUpdateRelatedItemStatus.mockRejectedValueOnce('nope');
       const { user } = await navigateToItems();
 
@@ -274,8 +276,10 @@ describe('DashboardPage', () => {
       await user.click(within(cards[0]).getByTestId(ritid.kebabButton));
       await user.click(screen.getByTestId(ritid.kebabMenuItem('done')));
 
-      const el = await screen.findByTestId(dptid.errorMessage);
-      expect(el).toHaveTextContent('Unknown error');
+      const alert = await screen.findByTestId('update-error-alert');
+      expect(alert).toHaveTextContent('Unknown error');
+      // Kanban board remains visible
+      expect(screen.getByTestId(dptid.kanbanBoard)).toBeInTheDocument();
     });
   });
 
@@ -320,7 +324,7 @@ describe('DashboardPage', () => {
       });
     });
 
-    it('shows error on Error rejection', async () => {
+    it('shows error snackbar on Error rejection and keeps kanban visible', async () => {
       mockedUpdateRelatedItemFinalization.mockRejectedValueOnce(
         new Error('Finalize fail'),
       );
@@ -329,19 +333,21 @@ describe('DashboardPage', () => {
       const cards = screen.getAllByTestId(ritid.card);
       await user.click(within(cards[1]).getByTestId(ritid.finalizeChip));
 
-      const el = await screen.findByTestId(dptid.errorMessage);
-      expect(el).toHaveTextContent('Finalize fail');
+      const alert = await screen.findByTestId('update-error-alert');
+      expect(alert).toHaveTextContent('Finalize fail');
+      expect(screen.getByTestId(dptid.kanbanBoard)).toBeInTheDocument();
     });
 
-    it('shows "Unknown error" on non-Error rejection', async () => {
+    it('shows "Unknown error" snackbar on non-Error rejection', async () => {
       mockedUpdateRelatedItemFinalization.mockRejectedValueOnce('boom');
       const { user } = await navigateToItems();
 
       const cards = screen.getAllByTestId(ritid.card);
       await user.click(within(cards[1]).getByTestId(ritid.finalizeChip));
 
-      const el = await screen.findByTestId(dptid.errorMessage);
-      expect(el).toHaveTextContent('Unknown error');
+      const alert = await screen.findByTestId('update-error-alert');
+      expect(alert).toHaveTextContent('Unknown error');
+      expect(screen.getByTestId(dptid.kanbanBoard)).toBeInTheDocument();
     });
   });
 

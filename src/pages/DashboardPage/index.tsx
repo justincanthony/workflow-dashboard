@@ -1,4 +1,6 @@
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
+import Snackbar from '@mui/material/Snackbar';
 import { useCallback, useEffect, useState } from 'react';
 
 import {
@@ -15,6 +17,7 @@ import { useAppDispatch, useAppState } from '../../state/hooks';
 import {
   selectFinalizedItem,
   selectSelectedWorkRequestId,
+  selectUpdateError,
 } from '../../state/selectors';
 
 // Pending finalization request — stored when confirmation is needed.
@@ -38,53 +41,60 @@ const DashboardPage = () => {
     ? selectFinalizedItem(state, pendingFinalization.workRequestId)
     : undefined;
 
-  // --- Fetch work requests on mount --------------------------------------
-  useEffect(() => {
-    const load = async () => {
-      dispatch({ type: 'FETCH_WORK_REQUESTS_REQUESTED' });
+  // --- Transient update error (Snackbar) ----------------------------------
+  const updateError = selectUpdateError(state);
 
-      let workRequests;
-      try {
-        workRequests = await getWorkRequests();
-        dispatch({
-          type: 'FETCH_WORK_REQUESTS_SUCCEEDED',
-          payload: workRequests,
-        });
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Unknown error';
-        dispatch({ type: 'FETCH_WORK_REQUESTS_FAILED', payload: message });
-        return;
-      }
-
-      // Prefetch related items for every WR so the sidebar can show
-      // attention badges on first render. Uses allSettled so one WR
-      // failing doesn't block the rest.
-      const results = await Promise.allSettled(
-        workRequests.map(async (wr) => {
-          const items = await fetchRelatedItems(wr.id);
-          return [wr.id, items] as const;
-        }),
-      );
-
-      type PrefetchEntry = readonly [string, RelatedItem[]];
-
-      const fulfilled = results
-        .filter(
-          (r): r is PromiseFulfilledResult<PrefetchEntry> =>
-            r.status === 'fulfilled',
-        )
-        .map((r) => r.value);
-
-      if (fulfilled.length > 0) {
-        dispatch({
-          type: 'PREFETCH_RELATED_ITEMS_SUCCEEDED',
-          payload: Object.fromEntries(fulfilled),
-        });
-      }
-    };
-
-    load();
+  const handleDismissUpdateError = useCallback(() => {
+    dispatch({ type: 'DISMISS_UPDATE_ERROR' });
   }, [dispatch]);
+
+  // --- Fetch work requests ------------------------------------------------
+  const loadWorkRequests = useCallback(async () => {
+    dispatch({ type: 'FETCH_WORK_REQUESTS_REQUESTED' });
+
+    let workRequests;
+    try {
+      workRequests = await getWorkRequests();
+      dispatch({
+        type: 'FETCH_WORK_REQUESTS_SUCCEEDED',
+        payload: workRequests,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      dispatch({ type: 'FETCH_WORK_REQUESTS_FAILED', payload: message });
+      return;
+    }
+
+    // Prefetch related items for every WR so the sidebar can show
+    // attention badges on first render. Uses allSettled so one WR
+    // failing doesn't block the rest.
+    const results = await Promise.allSettled(
+      workRequests.map(async (wr) => {
+        const items = await fetchRelatedItems(wr.id);
+        return [wr.id, items] as const;
+      }),
+    );
+
+    type PrefetchEntry = readonly [string, RelatedItem[]];
+
+    const fulfilled = results
+      .filter(
+        (r): r is PromiseFulfilledResult<PrefetchEntry> =>
+          r.status === 'fulfilled',
+      )
+      .map((r) => r.value);
+
+    if (fulfilled.length > 0) {
+      dispatch({
+        type: 'PREFETCH_RELATED_ITEMS_SUCCEEDED',
+        payload: Object.fromEntries(fulfilled),
+      });
+    }
+  }, [dispatch]);
+
+  useEffect(() => {
+    loadWorkRequests();
+  }, [loadWorkRequests]);
 
   // --- Fetch related items when selection changes -------------------------
   const loadRelatedItems = useCallback(
@@ -214,7 +224,7 @@ const DashboardPage = () => {
     <Box
       sx={{ display: 'flex', height: '100vh', bgcolor: 'background.default' }}
     >
-      <WorkRequestsPanel />
+      <WorkRequestsPanel onRetry={loadWorkRequests} />
       <WorkRequestDetailsPanel
         onRetry={handleRetry}
         onStatusChange={handleStatusChange}
@@ -228,6 +238,22 @@ const DashboardPage = () => {
         onConfirm={handleConfirmFinalization}
         onCancel={handleCancelFinalization}
       />
+
+      {/* Dismissable update-error alert */}
+      <Snackbar
+        open={updateError !== null}
+        onClose={handleDismissUpdateError}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          severity="error"
+          variant="filled"
+          onClose={handleDismissUpdateError}
+          data-testid="update-error-alert"
+        >
+          {updateError} — please try again.
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };

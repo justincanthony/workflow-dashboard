@@ -3,6 +3,8 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 
+import ErrorState from '../ErrorState';
+
 import { useAppDispatch, useAppState } from '../../state/hooks';
 import type { WorkRequestAttention } from '../../state/selectors';
 import {
@@ -24,7 +26,11 @@ const attentionChipConfig: Record<
   resolved: { label: 'Resolved', color: '#2e7d32' },
 };
 
-const WorkRequestsPanel = () => {
+type Props = {
+  onRetry?: () => void;
+};
+
+const WorkRequestsPanel = ({ onRetry }: Props) => {
   const state = useAppState();
   const dispatch = useAppDispatch();
 
@@ -69,14 +75,12 @@ const WorkRequestsPanel = () => {
         )}
 
         {error && (
-          <Typography
-            data-testid={tid.errorMessage}
-            variant="body2"
-            color="error"
-            sx={{ textAlign: 'center', mt: 4 }}
-          >
-            {error}
-          </Typography>
+          <ErrorState
+            message={error}
+            onRetry={onRetry}
+            messageTestId={tid.errorMessage}
+            retryTestId={tid.retryButton}
+          />
         )}
 
         {!loading && !error && workRequests.length === 0 && (

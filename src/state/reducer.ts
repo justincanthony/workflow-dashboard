@@ -24,6 +24,8 @@ export type AppState = {
   relatedItemsByWorkRequest: Record<WorkRequestId, RelatedItem[]>;
   updatingRelatedItemIds: Record<RelatedItemId, boolean>;
   selectedWorkRequestId: WorkRequestId | null;
+  /** Transient error from a pessimistic update (status / finalization). */
+  updateError: string | null;
 };
 
 export const initialState: AppState = {
@@ -32,6 +34,7 @@ export const initialState: AppState = {
   relatedItemsByWorkRequest: {},
   updatingRelatedItemIds: {},
   selectedWorkRequestId: null,
+  updateError: null,
 };
 
 // --- Actions (discriminated union) ----------------------------------------
@@ -73,6 +76,8 @@ export type AppAction =
       type: 'PREFETCH_RELATED_ITEMS_SUCCEEDED';
       payload: Record<WorkRequestId, RelatedItem[]>;
     }
+  // Dismiss transient update error
+  | { type: 'DISMISS_UPDATE_ERROR' }
   // Selection
   | { type: 'WORK_REQUEST_SELECTED'; payload: WorkRequestId | null };
 
@@ -233,10 +238,7 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
     case 'UPDATE_RELATED_ITEM_STATUS_FAILED':
       return {
         ...state,
-        relatedItems: {
-          ...state.relatedItems,
-          error: action.payload.error,
-        },
+        updateError: action.payload.error,
         updatingRelatedItemIds: setUpdating(
           state.updatingRelatedItemIds,
           action.payload.id,
@@ -299,10 +301,7 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
     case 'UPDATE_RELATED_ITEM_FINALIZATION_FAILED':
       return {
         ...state,
-        relatedItems: {
-          ...state.relatedItems,
-          error: action.payload.error,
-        },
+        updateError: action.payload.error,
         updatingRelatedItemIds: setUpdating(
           state.updatingRelatedItemIds,
           action.payload.id,
@@ -310,12 +309,17 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
         ),
       };
 
+    // ---- Dismiss transient update error -----------------------------------
+    case 'DISMISS_UPDATE_ERROR':
+      return { ...state, updateError: null };
+
     // ---- Selection --------------------------------------------------------
     case 'WORK_REQUEST_SELECTED':
       return {
         ...state,
         selectedWorkRequestId: action.payload,
         relatedItems: { data: [], loading: false, error: null },
+        updateError: null,
       };
 
     default:

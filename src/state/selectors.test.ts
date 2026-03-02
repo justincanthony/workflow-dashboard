@@ -7,6 +7,7 @@ import { initialState } from './reducer';
 import {
   selectItemRequiresAttention,
   selectRelatedItemsGroupedByStatus,
+  selectUpdateError,
   selectWorkRequestRequiresAttention,
 } from './selectors';
 
@@ -238,5 +239,20 @@ describe('selectWorkRequestRequiresAttention', () => {
     expect(selectWorkRequestRequiresAttention(state, 'wr-2')).toBe(
       'needs-attention',
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// selectUpdateError
+// ---------------------------------------------------------------------------
+
+describe('selectUpdateError', () => {
+  it('returns null when no update error exists', () => {
+    expect(selectUpdateError(initialState)).toBeNull();
+  });
+
+  it('returns the error string when present', () => {
+    const state = makeState({ updateError: 'Server error' });
+    expect(selectUpdateError(state)).toBe('Server error');
   });
 });

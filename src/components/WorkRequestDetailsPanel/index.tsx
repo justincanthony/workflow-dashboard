@@ -1,7 +1,5 @@
-import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -14,6 +12,7 @@ import {
   selectRelatedItemsGroupedByStatus,
   selectSelectedWorkRequestId,
 } from '../../state/selectors';
+import ErrorState from '../ErrorState';
 import KanbanColumn from '../KanbanColumn';
 import { WorkRequestDetailsPanelTestIds as tid } from './WorkRequestDetailsPanelTestIds';
 
@@ -62,38 +61,6 @@ const LoadingState = () => (
   </Box>
 );
 
-const ErrorState = ({
-  message,
-  onRetry,
-}: {
-  message: string;
-  onRetry: () => void;
-}) => (
-  <Box
-    sx={{
-      flex: 1,
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 2,
-    }}
-  >
-    <ErrorOutlineIcon sx={{ fontSize: 48, color: 'error.main' }} />
-    <Typography data-testid={tid.errorMessage} variant="body1" color="error">
-      {message}
-    </Typography>
-    <Button
-      data-testid={tid.retryButton}
-      variant="outlined"
-      color="error"
-      onClick={onRetry}
-    >
-      Retry
-    </Button>
-  </Box>
-);
-
 // --- Main component -------------------------------------------------------
 
 const WorkRequestDetailsPanel = ({
@@ -109,7 +76,15 @@ const WorkRequestDetailsPanel = ({
   // Non-ready states: no selection, loading, or error
   if (selectedId === null) return <EmptyState />;
   if (loading) return <LoadingState />;
-  if (error) return <ErrorState message={error} onRetry={onRetry} />;
+  if (error)
+    return (
+      <ErrorState
+        message={error}
+        onRetry={onRetry}
+        messageTestId={tid.errorMessage}
+        retryTestId={tid.retryButton}
+      />
+    );
 
   return (
     <Box

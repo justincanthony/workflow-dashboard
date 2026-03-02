@@ -42,12 +42,15 @@ const makeState = (overrides: Partial<AppState> = {}): AppState => ({
   ...overrides,
 });
 
-const renderPanel = (stateOverrides: Partial<AppState> = {}) => {
+const renderPanel = (
+  stateOverrides: Partial<AppState> = {},
+  props: { onRetry?: () => void } = {},
+) => {
   const state = makeState(stateOverrides);
   mockState.mockReturnValue(state);
   mockDispatch.mockClear();
 
-  const result = render(<WorkRequestsPanel />);
+  const result = render(<WorkRequestsPanel {...props} />);
   return { ...result, state };
 };
 
@@ -76,6 +79,33 @@ describe('error', () => {
     expect(screen.getByTestId(tid.errorMessage)).toHaveTextContent(
       'Network failure',
     );
+  });
+
+  it('shows retry button when onRetry is provided', () => {
+    renderPanel(
+      { workRequests: { data: [], loading: false, error: 'fail' } },
+      { onRetry: vi.fn() },
+    );
+    expect(screen.getByTestId(tid.retryButton)).toBeInTheDocument();
+  });
+
+  it('hides retry button when onRetry is omitted', () => {
+    renderPanel({
+      workRequests: { data: [], loading: false, error: 'fail' },
+    });
+    expect(screen.queryByTestId(tid.retryButton)).not.toBeInTheDocument();
+  });
+
+  it('calls onRetry when retry button is clicked', async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn();
+    renderPanel(
+      { workRequests: { data: [], loading: false, error: 'fail' } },
+      { onRetry },
+    );
+
+    await user.click(screen.getByTestId(tid.retryButton));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });
 

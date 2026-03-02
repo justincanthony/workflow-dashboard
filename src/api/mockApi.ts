@@ -12,6 +12,14 @@ import type {
 } from '../domain/types';
 import { db, delay, findOrThrow } from './mockDb';
 
+// --- Dev-only error simulation (flip to `true` to trigger failures) -------
+const SIMULATE_ERRORS = {
+  getWorkRequests: false,
+  fetchRelatedItems: false,
+  updateRelatedItemStatus: false,
+  updateRelatedItemFinalization: false,
+};
+
 // --- Normalizers (defensive boundary) -------------------------------------
 
 const normalizeWorkRequest = (data: unknown): WorkRequest => {
@@ -43,6 +51,8 @@ const normalizeRelatedItem = (data: unknown): RelatedItem => {
 
 export const getWorkRequests = async (): Promise<WorkRequest[]> => {
   await delay();
+  if (SIMULATE_ERRORS.getWorkRequests)
+    throw new Error('Simulated: failed to load work requests');
   return db.workRequests.map(normalizeWorkRequest);
 };
 
@@ -60,6 +70,8 @@ export const fetchRelatedItems = async (
   workRequestId: WorkRequestId,
 ): Promise<RelatedItem[]> => {
   await delay();
+  if (SIMULATE_ERRORS.fetchRelatedItems)
+    throw new Error('Simulated: failed to load related items');
   return db.relatedItems
     .filter((ri) => ri.workRequestId === workRequestId)
     .map(normalizeRelatedItem);
@@ -70,6 +82,8 @@ export const updateRelatedItemStatus = async (
   status: RelatedItemStatus,
 ): Promise<RelatedItem> => {
   await delay();
+  if (SIMULATE_ERRORS.updateRelatedItemStatus)
+    throw new Error('Simulated: failed to update status');
   const idx = db.relatedItems.findIndex((ri) => ri.id === id);
   if (idx === -1) throw new Error(`RelatedItem not found: ${id}`);
 
@@ -89,6 +103,8 @@ export const updateRelatedItemFinalization = async (
   isFinalized: boolean,
 ): Promise<RelatedItem> => {
   await delay();
+  if (SIMULATE_ERRORS.updateRelatedItemFinalization)
+    throw new Error('Simulated: failed to update finalization');
   const idx = db.relatedItems.findIndex((ri) => ri.id === id);
   if (idx === -1) throw new Error(`RelatedItem not found: ${id}`);
 
