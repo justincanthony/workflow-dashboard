@@ -8,6 +8,7 @@ import {
   updateRelatedItemStatus,
 } from '../../api/mockApi';
 import ConfirmFinalizeDialog from '../../components/ConfirmFinalizeDialog';
+import ErrorBoundary from '../../components/ErrorBoundary';
 import ErrorSnackbar from '../../components/ErrorSnackbar';
 import WorkRequestDetailsPanel from '../../components/WorkRequestDetailsPanel';
 import WorkRequestsPanel from '../../components/WorkRequestsPanel';
@@ -224,11 +225,13 @@ const DashboardPage = () => {
       sx={{ display: 'flex', height: '100vh', bgcolor: 'background.default' }}
     >
       <WorkRequestsPanel onRetry={loadWorkRequests} />
-      <WorkRequestDetailsPanel
-        onRetry={handleRetry}
-        onStatusChange={handleStatusChange}
-        onFinalizeToggle={handleFinalizeToggle}
-      />
+      <ErrorBoundary>
+        <WorkRequestDetailsPanel
+          onRetry={handleRetry}
+          onStatusChange={handleStatusChange}
+          onFinalizeToggle={handleFinalizeToggle}
+        />
+      </ErrorBoundary>
 
       {/* Confirmation dialog: replacing an existing finalized item */}
       <ConfirmFinalizeDialog
