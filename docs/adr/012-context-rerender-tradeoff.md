@@ -5,7 +5,7 @@
 ## Context
 
 The application uses React Context + `useReducer` for state management
-(see AGENTS.md §2.1). Every component that calls `useAppState()` receives
+(see AGENTS.md §2.1). Originally, every component called `useAppState()` and received
 the **full** `AppState` object. React Context has no built-in selector
 mechanism — when any field in state changes, every consumer re-renders,
 regardless of which slice it actually reads.
@@ -63,8 +63,8 @@ component business logic changes.
 
 - Replace `createContext` from React with `createContext` from
   `use-context-selector` in `contexts.ts` (state context only).
-- Replace `useAppState()` with `useAppSelector(selector)` wrapping
-  `useContextSelector`.
+- `useAppSelector(selector)` wraps `useContextSelector` — this replaced
+  the former `useAppState()` hook.
 - `AppDispatchContext` stays on React's `createContext` — dispatch
   identity is ref-stable from `useReducer`.
 - Selectors with unstable return references (e.g.,
@@ -89,10 +89,9 @@ prompt-sanctioned option without a measurable benefit.
 - **Selective re-renders:** Components using `useAppSelector` with
   primitive or referentially-stable selectors only re-render when their
   selected slice changes.
-- **Incremental adoption:** `useAppState()` remains available for
-  components that need the full state (e.g., parametric selectors
-  called per-item in a render loop). These still re-render on every
-  dispatch — same as before — but can be migrated incrementally.
+- **Full adoption:** `useAppState()` has been removed. All components
+  now use `useAppSelector` with slice-level selectors, completing the
+  migration described above.
 - **No domain logic changes:** Selectors, reducers, and domain rules
   are untouched. The change is purely in the subscription mechanism.
 - **Minimal dependency footprint:** `use-context-selector` (~2 kB) is

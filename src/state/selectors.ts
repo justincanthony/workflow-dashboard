@@ -125,8 +125,8 @@ export const selectIsUpdating = (state: AppState, id: RelatedItemId): boolean =>
 
 // --- Map selectors (non-parametric) ---------------------------------------
 // These precompute per-entity derived values so components can subscribe via
-// useAppSelector instead of useAppState. Each returns a Record keyed by
-// entity ID, re-evaluated only when the source slice changes.
+// useAppSelector. Each returns a Record keyed by entity ID, re-evaluated
+// only when the source slice changes.
 
 /** Attention state for every WR in the prefetch cache. */
 export const selectWorkRequestAttentionMap = (

@@ -1,6 +1,6 @@
 # ADR 010: JSDoc Annotations for Domain Boundary Code
 
-**Status:** Proposed
+**Status:** Accepted
 
 ## Context
 
@@ -23,8 +23,7 @@ AI-generated (or human-written) code violating them.
 
 ## Decision
 
-This ADR proposes — but does not yet implement — adding targeted JSDoc annotations to
-the **domain boundary layer**:
+Add targeted JSDoc annotations to the **domain boundary layer**:
 
 | Target                       | Annotation Goal                                        |
 | ---------------------------- | ------------------------------------------------------ |

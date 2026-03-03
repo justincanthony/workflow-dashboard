@@ -15,7 +15,7 @@ This directory contains Architecture Decision Records (ADRs) for the Workflow Da
 | [007](007-unrestricted-status-transitions.md)   | Unrestricted status transitions                 | Accepted          |
 | [008](008-two-level-attention-model.md)         | Two-level attention model with per-WR item cache | Accepted          |
 | [009](009-transient-update-errors.md)           | Transient update errors (Snackbar)              | Accepted          |
-| [010](010-jsdoc-annotations.md)                 | JSDoc annotations for domain boundary code      | Proposed          |
+| [010](010-jsdoc-annotations.md)                 | JSDoc annotations for domain boundary code      | Accepted          |
 | [011](011-css-grid-kanban-layout.md)            | CSS Grid kanban layout                          | Accepted          |
 | [012](012-context-rerender-tradeoff.md)         | Context re-render tradeoff & selector migration | Accepted          |
 | [013](013-organization-as-domain-entity.md)     | Promote Organization to a first-class domain entity | Accepted      |
