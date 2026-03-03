@@ -167,29 +167,29 @@ describe('kebab menu', () => {
 // Finalize / Unfinalize chip
 // ---------------------------------------------------------------------------
 
-describe('finalize chip', () => {
+describe('finalize button', () => {
   it('shows "Finalize" label when canFinalize is true', () => {
     renderCard({ canFinalize: true });
-    const chip = screen.getByTestId(tid.finalizeChip);
-    expect(chip).toHaveTextContent('Finalize');
+    const btn = screen.getByTestId(tid.finalizeButton);
+    expect(btn).toHaveTextContent('Finalize');
   });
 
   it('shows "Unfinalize" label when canUnfinalize is true', () => {
     renderCard({ canUnfinalize: true });
-    const chip = screen.getByTestId(tid.finalizeChip);
-    expect(chip).toHaveTextContent('Unfinalize');
+    const btn = screen.getByTestId(tid.finalizeButton);
+    expect(btn).toHaveTextContent('Unfinalize');
   });
 
   it('hidden when both canFinalize and canUnfinalize are false', () => {
     renderCard({ canFinalize: false, canUnfinalize: false });
-    expect(screen.queryByTestId(tid.finalizeChip)).not.toBeInTheDocument();
+    expect(screen.queryByTestId(tid.finalizeButton)).not.toBeInTheDocument();
   });
 
   it('calls onFinalizeToggle on click', async () => {
     const user = userEvent.setup();
     const { props } = renderCard({ canFinalize: true });
 
-    await user.click(screen.getByTestId(tid.finalizeChip));
+    await user.click(screen.getByTestId(tid.finalizeButton));
 
     expect(props.onFinalizeToggle).toHaveBeenCalledTimes(1);
   });
@@ -210,11 +210,11 @@ describe('updating state', () => {
     expect(screen.queryByTestId(tid.progressBar)).not.toBeInTheDocument();
   });
 
-  it('disables finalize chip when isUpdating is true', () => {
+  it('disables finalize button when isUpdating is true', () => {
     renderCard({ isUpdating: true, canFinalize: true });
 
-    const chip = screen.getByTestId(tid.finalizeChip);
-    expect(chip).toHaveAttribute('aria-disabled', 'true');
+    const btn = screen.getByTestId(tid.finalizeButton);
+    expect(btn).toBeDisabled();
   });
 });
 
@@ -230,8 +230,8 @@ describe('card actions section', () => {
       canUnfinalize: false,
     });
 
-    // Neither kebab button nor finalize chip should appear
-    expect(screen.queryByTestId(tid.finalizeChip)).not.toBeInTheDocument();
+    // Neither finalize button nor kebab button should appear
+    expect(screen.queryByTestId(tid.finalizeButton)).not.toBeInTheDocument();
     expect(screen.queryByTestId(tid.kebabButton)).not.toBeInTheDocument();
   });
 });

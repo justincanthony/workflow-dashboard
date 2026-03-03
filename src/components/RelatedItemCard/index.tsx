@@ -13,10 +13,10 @@
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined';
+import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardActions from '@mui/material/CardActions';
 import CardContent from '@mui/material/CardContent';
-import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
 import ListItemText from '@mui/material/ListItemText';
@@ -118,7 +118,7 @@ const RelatedItemCard = ({
           </Typography>
 
           {needsAttention && (
-            <Tooltip title="Requires attention" arrow>
+            <Tooltip title="Finalize this item to resolve" arrow>
               <ReportProblemOutlinedIcon
                 fontSize="small"
                 color="warning"
@@ -190,20 +190,23 @@ const RelatedItemCard = ({
 
       {/* Finalization control */}
       {hasFinalizeAction && (
-        <CardActions
-          sx={{ px: 2, pb: 1.5, pt: 0, flexWrap: 'wrap', gap: 0.75 }}
-        >
-          <Chip
-            label={canUnfinalizeItem ? 'Unfinalize' : 'Finalize'}
+        <CardActions sx={{ px: 2, pb: 1.5, pt: 0 }}>
+          <Button
+            variant="outlined"
             size="small"
-            clickable
             disabled={isUpdating}
             onClick={onFinalizeToggle}
             color={canUnfinalizeItem ? 'error' : 'success'}
-            variant={canUnfinalizeItem ? 'filled' : 'outlined'}
-            data-testid={tid.finalizeChip}
-            sx={{ ml: 'auto', fontSize: '0.75rem', fontWeight: 600 }}
-          />
+            data-testid={tid.finalizeButton}
+            sx={{
+              ml: 'auto',
+              fontSize: '0.75rem',
+              fontWeight: 600,
+              textTransform: 'none',
+            }}
+          >
+            {canUnfinalizeItem ? 'Unfinalize' : 'Finalize'}
+          </Button>
         </CardActions>
       )}
     </Card>

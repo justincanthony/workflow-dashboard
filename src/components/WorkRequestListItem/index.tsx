@@ -1,15 +1,24 @@
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import Chip from '@mui/material/Chip';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
 import { WorkRequestListItemTestIds as tid } from './WorkRequestListItemTestIds';
+
+type ChipDef = {
+  label: string;
+  /** MUI semantic color (e.g. 'warning', 'success'). Falls back to 'default'. */
+  color?: 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning';
+  /** Optional tooltip shown on hover to explain the chip. */
+  tooltip?: string;
+};
 
 type WorkRequestListItemProps = {
   title: string;
   subtitle?: string;
   selected: boolean;
-  chips?: { label: string; color?: string }[];
+  chips?: ChipDef[];
   onClick: () => void;
 };
 
@@ -82,23 +91,27 @@ const WorkRequestListItem = ({
             minHeight: 24,
           }}
         >
-          {chips.map((chip) => (
-            <Chip
-              key={chip.label}
-              label={chip.label}
-              size="small"
-              data-testid={tid.chip(chip.label)}
-              sx={
-                chip.color
-                  ? {
-                      bgcolor: `${chip.color}18`,
-                      color: chip.color,
-                      fontWeight: 600,
-                    }
-                  : undefined
-              }
-            />
-          ))}
+          {chips.map((chip) => {
+            const chipEl = (
+              <Chip
+                key={chip.label}
+                label={chip.label}
+                size="small"
+                color={chip.color ?? 'default'}
+                variant="filled"
+                data-testid={tid.chip(chip.label)}
+                sx={{ fontWeight: 600 }}
+              />
+            );
+
+            return chip.tooltip ? (
+              <Tooltip key={chip.label} title={chip.tooltip} arrow placement="right">
+                {chipEl}
+              </Tooltip>
+            ) : (
+              chipEl
+            );
+          })}
         </Box>
       ) : (
         <Box sx={{ minHeight: 24, mt: 0.75 }} />

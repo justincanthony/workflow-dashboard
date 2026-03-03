@@ -24,10 +24,18 @@ const SIDEBAR_WIDTH = 320;
 /** Chip configuration keyed by attention state. */
 const attentionChipConfig: Record<
   Exclude<WorkRequestAttention, 'none' | null>,
-  { label: string; color: string }
+  { label: string; color: 'warning' | 'success'; tooltip: string }
 > = {
-  'needs-attention': { label: 'Needs Attention', color: '#ed6c02' },
-  resolved: { label: 'Resolved', color: '#2e7d32' },
+  'needs-attention': {
+    label: 'Requires Attention',
+    color: 'warning',
+    tooltip: 'Has done items awaiting finalization',
+  },
+  resolved: {
+    label: 'Resolved',
+    color: 'success',
+    tooltip: 'A related item has been finalized',
+  },
 };
 
 type Props = {

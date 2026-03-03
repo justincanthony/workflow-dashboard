@@ -73,7 +73,10 @@ describe('selected state', () => {
 describe('chips', () => {
   it('renders a chip for each entry when chips are provided', () => {
     renderItem({
-      chips: [{ label: 'Urgent' }, { label: '2 blocked', color: '#f44336' }],
+      chips: [
+        { label: 'Urgent' },
+        { label: '2 blocked', color: 'error' },
+      ],
     });
 
     expect(screen.getByTestId(tid.chip('Urgent'))).toBeInTheDocument();

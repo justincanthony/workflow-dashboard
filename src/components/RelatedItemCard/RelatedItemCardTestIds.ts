@@ -15,5 +15,5 @@ export const RelatedItemCardTestIds = {
   kebabButton: 'related-item-kebab-button',
   kebabMenu: 'related-item-kebab-menu',
   kebabMenuItem: (status: string) => `related-item-kebab-${status}`,
-  finalizeChip: 'related-item-finalize-chip',
+  finalizeButton: 'related-item-finalize-button',
 } as const;

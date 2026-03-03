@@ -366,9 +366,9 @@ describe('DashboardPage', () => {
 
       mockedUpdateRelatedItemFinalization.mockReturnValue(deferred.promise);
 
-      // ri-2 is done + not finalized → canFinalize = true → Finalize chip shown
+      // ri-2 is done + not finalized → canFinalize = true → Finalize button shown
       const cards = screen.getAllByTestId(ritid.card);
-      await user.click(within(cards[1]).getByTestId(ritid.finalizeChip));
+      await user.click(within(cards[1]).getByTestId(ritid.finalizeButton));
 
       // REQUESTED → progress bar visible on the done card
       await waitFor(() => {
@@ -405,7 +405,7 @@ describe('DashboardPage', () => {
       const { user } = await navigateToItems();
 
       const cards = screen.getAllByTestId(ritid.card);
-      await user.click(within(cards[1]).getByTestId(ritid.finalizeChip));
+      await user.click(within(cards[1]).getByTestId(ritid.finalizeButton));
 
       const alert = await screen.findByTestId('update-error-alert');
       expect(alert).toHaveTextContent('Finalize fail');
@@ -417,7 +417,7 @@ describe('DashboardPage', () => {
       const { user } = await navigateToItems();
 
       const cards = screen.getAllByTestId(ritid.card);
-      await user.click(within(cards[1]).getByTestId(ritid.finalizeChip));
+      await user.click(within(cards[1]).getByTestId(ritid.finalizeButton));
 
       const alert = await screen.findByTestId('update-error-alert');
       expect(alert).toHaveTextContent('Unknown error');
