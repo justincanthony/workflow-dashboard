@@ -34,6 +34,8 @@ Detailed rationale is captured in the [ADR log](docs/adr/README.md).
 3. **Optimistic updates** — the `REQUESTED → SUCCEEDED / FAILED` triplet already supports this: apply the mutation on `REQUESTED`, rollback on `FAILED`. The upgrade is incremental, not structural.
 4. **Real API with query management** — swap the in-memory mock for HTTP with TanStack Query; the normalizer boundary means zero component changes while gaining caching, cancellation, and background refetching.
 5. **E2E tests** — Cypress for the critical user flow: select WR → change status → finalize → verify sidebar badges update → error recovery.
+6. **Finalization guardrails** — warn the user when moving a finalized card away from "Done" would auto-unfinalize it. A confirmation dialog (mirroring the existing replace-finalized-item dialog) gives visibility into the side-effect and an opportunity to cancel. The domain predicate and reducer invariant already exist; this is purely a UX signal.
+7. **Drag-and-drop on the kanban** — status changes via kebab menu work but feel indirect. A drag-and-drop interaction (e.g. `@dnd-kit`) would reduce friction for the most common action. The finalization guardrail (item 6) would also apply to drops onto non-Done columns. This is the quickest UX win for the kanban.
 
 ## Project Structure
 
