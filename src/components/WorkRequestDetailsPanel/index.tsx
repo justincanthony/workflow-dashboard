@@ -1,6 +1,10 @@
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
+import IconButton from '@mui/material/IconButton';
+import Stack from '@mui/material/Stack';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
 import type { RelatedItemStatus } from '../../domain/types';
@@ -23,6 +27,8 @@ type Props = {
     isFinalized: boolean,
     workRequestId: string,
   ) => void;
+  /** When provided, renders a back arrow in the header (mobile layout). */
+  onBack?: () => void;
 };
 
 // --- Sub-components (internal) --------------------------------------------
@@ -66,6 +72,7 @@ const WorkRequestDetailsPanel = ({
   onRetry,
   onStatusChange,
   onFinalizeToggle,
+  onBack,
 }: Props) => {
   const selectedId = useAppSelector(selectSelectedWorkRequestId);
   const { loading, error } = useAppSelector(selectRelatedItems);
@@ -96,7 +103,23 @@ const WorkRequestDetailsPanel = ({
       }}
     >
       {/* Panel header */}
-      <Box sx={{ px: 2.5, pt: 2.5, pb: 1.5 }}>
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{ px: 2.5, pt: 2.5, pb: 1.5, alignItems: 'center' }}
+      >
+        {onBack && (
+          <Tooltip title="Back to list" arrow placement="right">
+            <IconButton
+              size="small"
+              onClick={onBack}
+              aria-label="Back to work requests"
+              data-testid={tid.backButton}
+            >
+              <ArrowBackIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        )}
         <Typography
           data-testid={tid.header}
           variant="subtitle1"
@@ -105,7 +128,7 @@ const WorkRequestDetailsPanel = ({
         >
           Related Items
         </Typography>
-      </Box>
+      </Stack>
 
       {/* Kanban board */}
       <Box
@@ -113,10 +136,13 @@ const WorkRequestDetailsPanel = ({
         sx={{
           flex: 1,
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+          gridTemplateColumns: {
+            xs: '1fr',
+            sm: 'repeat(auto-fit, minmax(220px, 1fr))',
+          },
           gap: 1.5,
           overflow: 'auto',
-          px: 2,
+          px: { xs: 1.5, sm: 2 },
           pb: 2,
         }}
       >

@@ -1,4 +1,6 @@
 import Box from '@mui/material/Box';
+import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { useCallback, useEffect, useState } from 'react';
 
 import {
@@ -30,6 +32,8 @@ type PendingFinalization = {
 const DashboardPage = () => {
   const dispatch = useAppDispatch();
   const finalizedByWr = useAppSelector(selectFinalizedItemByWorkRequest);
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   // --- Confirmation dialog state ------------------------------------------
   const [pendingFinalization, setPendingFinalization] =
@@ -39,6 +43,13 @@ const DashboardPage = () => {
   const currentFinalized = pendingFinalization
     ? finalizedByWr[pendingFinalization.workRequestId]
     : undefined;
+
+  const selectedId = useAppSelector((s) => s.selectedWorkRequestId);
+
+  /** Mobile back: deselect the current work request to return to the list. */
+  const handleBack = useCallback(() => {
+    dispatch({ type: 'WORK_REQUEST_SELECTED', payload: null });
+  }, [dispatch]);
 
   // --- Transient update error (Snackbar) ----------------------------------
   const updateError = useAppSelector(selectUpdateError);
@@ -201,18 +212,30 @@ const DashboardPage = () => {
     setPendingFinalization(null);
   }, []);
 
+  // On mobile, show only one panel at a time: list or details.
+  const showSidebar = !isMobile || selectedId === null;
+  const showDetails = !isMobile || selectedId !== null;
+
   return (
     <Box
-      sx={{ display: 'flex', height: '100vh', bgcolor: 'background.default' }}
+      sx={{
+        display: 'flex',
+        flexDirection: { xs: 'column', md: 'row' },
+        height: '100vh',
+        bgcolor: 'background.default',
+      }}
     >
-      <WorkRequestsPanel onRetry={loadWorkRequests} />
-      <ErrorBoundary>
-        <WorkRequestDetailsPanel
-          onRetry={handleRetry}
-          onStatusChange={handleStatusChange}
-          onFinalizeToggle={handleFinalizeToggle}
-        />
-      </ErrorBoundary>
+      {showSidebar && <WorkRequestsPanel onRetry={loadWorkRequests} />}
+      {showDetails && (
+        <ErrorBoundary>
+          <WorkRequestDetailsPanel
+            onRetry={handleRetry}
+            onStatusChange={handleStatusChange}
+            onFinalizeToggle={handleFinalizeToggle}
+            onBack={isMobile ? handleBack : undefined}
+          />
+        </ErrorBoundary>
+      )}
 
       {/* Confirmation dialog: replacing an existing finalized item */}
       <ConfirmFinalizeDialog

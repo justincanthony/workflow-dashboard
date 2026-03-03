@@ -19,7 +19,21 @@ import {
 import WorkRequestListItem from '../WorkRequestListItem';
 import { WorkRequestsPanelTestIds as tid } from './WorkRequestsPanelTestIds';
 
-const SIDEBAR_WIDTH = 320;
+/** On desktop the sidebar is a fixed 320px strip; on mobile it fills 100%. */
+const sidebarSx = {
+  width: { xs: '100%', md: 320 },
+  minWidth: { xs: 0, md: 320 },
+  bgcolor: 'background.paper',
+  borderRight: { xs: 0, md: 1 },
+  borderBottom: { xs: 1, md: 0 },
+  borderColor: 'divider',
+  overflowY: 'auto',
+  display: 'flex',
+  flexDirection: 'column',
+  /* On mobile (when shown alone) allow it to fill full height; on desktop,
+     the parent flex-row already constrains height via 100vh. */
+  height: { xs: '100vh', md: 'auto' },
+} as const;
 
 /** Chip configuration keyed by attention state. */
 const attentionChipConfig: Record<
@@ -61,16 +75,7 @@ const WorkRequestsPanel = ({ onRetry }: Props) => {
       component="nav"
       aria-label="Work requests"
       data-testid={tid.root}
-      sx={{
-        width: SIDEBAR_WIDTH,
-        minWidth: SIDEBAR_WIDTH,
-        bgcolor: 'background.paper',
-        borderRight: 1,
-        borderColor: 'divider',
-        overflowY: 'auto',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
+      sx={sidebarSx}
     >
       <Box sx={{ px: 2.5, pt: 2.5, pb: 1.5 }}>
         <Typography
