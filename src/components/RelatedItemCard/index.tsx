@@ -118,7 +118,11 @@ const RelatedItemCard = ({
           </Typography>
 
           {needsAttention && (
-            <Tooltip title="Finalize this item to resolve" arrow>
+            <Tooltip
+              title="Finalize this item to resolve"
+              arrow
+              placement="top"
+            >
               <ReportProblemOutlinedIcon
                 fontSize="small"
                 color="warning"
@@ -128,7 +132,7 @@ const RelatedItemCard = ({
           )}
 
           {item.isFinalized && (
-            <Tooltip title="Finalized" arrow>
+            <Tooltip title="Finalized" arrow placement="top">
               <CheckCircleOutlineRoundedIcon
                 fontSize="small"
                 color="success"
