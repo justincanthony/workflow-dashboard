@@ -8,7 +8,7 @@
 // Smart adapter that bridges state selectors (attention, allowed transitions,
 // updating flags) to presentational RelatedItemCard props. Items and callbacks
 // are passed from the parent; per-item derived state is resolved here via
-// useAppState + selectors.
+// useAppSelector + selectors.
 // ---------------------------------------------------------------------------
 
 import Card from '@mui/material/Card';
@@ -23,11 +23,11 @@ import { alpha } from '@mui/material/styles';
 import { canFinalize, canUnfinalize, statusMeta } from '../../domain/rules';
 import type { RelatedItem, RelatedItemStatus } from '../../domain/types';
 import { statusChipColor } from '../../domain/types';
-import { useAppState } from '../../state/hooks';
+import { useAppSelector } from '../../state/hooks';
 import {
   selectAllowedTransitions,
-  selectIsUpdating,
-  selectItemRequiresAttention,
+  selectItemAttentionMap,
+  selectUpdatingRelatedItemIds,
 } from '../../state/selectors';
 import RelatedItemCard from '../RelatedItemCard';
 import { KanbanColumnTestIds as tid } from './KanbanColumnTestIds';
@@ -61,7 +61,8 @@ const KanbanColumn = ({
   onStatusChange,
   onFinalizeToggle,
 }: KanbanColumnProps) => {
-  const state = useAppState();
+  const attentionMap = useAppSelector(selectItemAttentionMap);
+  const updatingIds = useAppSelector(selectUpdatingRelatedItemIds);
   const meta = statusMeta[status];
   const accentColor = statusChipColor[status];
 
@@ -142,8 +143,8 @@ const KanbanColumn = ({
                 allowedTransitions={selectAllowedTransitions(item)}
                 canFinalize={canFinalize(item)}
                 canUnfinalize={canUnfinalize(item)}
-                requiresAttention={selectItemRequiresAttention(state, item)}
-                isUpdating={selectIsUpdating(state, item.id)}
+                requiresAttention={!!attentionMap[item.id]}
+                isUpdating={!!updatingIds[item.id]}
                 onStatusChange={(newStatus) =>
                   onStatusChange(item.id, newStatus)
                 }

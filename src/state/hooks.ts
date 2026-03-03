@@ -5,10 +5,6 @@
 // state slice via use-context-selector — the component re-renders only when
 // the selected value changes (Object.is comparison).
 //
-// useAppState() is kept for components that need the full state object
-// (e.g., parametric selectors called in a loop). It selects the identity,
-// so it re-renders on every dispatch — same behaviour as plain useContext.
-//
 // useAppDispatch() uses React's useContext (dispatch ref is stable).
 // ---------------------------------------------------------------------------
 
@@ -20,7 +16,8 @@ import type { AppAction, AppState } from './reducer';
 
 /**
  * Select a derived value from AppState. The component only re-renders when
- * the selected value changes (Object.is). Prefer this over useAppState.
+ * the selected value changes (Object.is). Prefer map-based selectors so each
+ * component subscribes only to the slices it needs.
  */
 export const useAppSelector = <T>(selector: (state: AppState) => T): T =>
   useContextSelector(AppStateContext, (state) => {
@@ -29,18 +26,6 @@ export const useAppSelector = <T>(selector: (state: AppState) => T): T =>
     }
     return selector(state);
   });
-
-/**
- * Access the full AppState object. Re-renders on every dispatch.
- * Prefer useAppSelector where possible.
- */
-export const useAppState = (): AppState => {
-  const state = useContextSelector(AppStateContext, (s) => s);
-  if (state === null) {
-    throw new Error('useAppState must be used within an AppProvider');
-  }
-  return state;
-};
 
 export const useAppDispatch = (): Dispatch<AppAction> => {
   const dispatch = useContext(AppDispatchContext);

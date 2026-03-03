@@ -6,14 +6,14 @@ import Typography from '@mui/material/Typography';
 import ErrorState from '../ErrorState';
 import OrganizationFilter from '../OrganizationFilter';
 
-import { useAppDispatch, useAppSelector, useAppState } from '../../state/hooks';
+import { useAppDispatch, useAppSelector } from '../../state/hooks';
 import type { WorkRequestAttention } from '../../state/selectors';
 import {
   selectFilteredWorkRequests,
   selectOrganizations,
   selectSelectedOrganizationId,
   selectSelectedWorkRequestId,
-  selectWorkRequestRequiresAttention,
+  selectWorkRequestAttentionMap,
   selectWorkRequests,
 } from '../../state/selectors';
 import WorkRequestListItem from '../WorkRequestListItem';
@@ -54,11 +54,7 @@ const WorkRequestsPanel = ({ onRetry }: Props) => {
   const selectedId = useAppSelector(selectSelectedWorkRequestId);
   const organizations = useAppSelector(selectOrganizations);
   const selectedOrgId = useAppSelector(selectSelectedOrganizationId);
-
-  // Full state still needed for parametric selectWorkRequestRequiresAttention
-  // called per-WR in the list. useAppState re-renders on every dispatch (same
-  // as before), but the selectors above avoid re-renders for their slices.
-  const state = useAppState();
+  const attentionMap = useAppSelector(selectWorkRequestAttentionMap);
 
   return (
     <Box
@@ -136,7 +132,7 @@ const WorkRequestsPanel = ({ onRetry }: Props) => {
         {!loading &&
           !error &&
           filteredWorkRequests.map((wr) => {
-            const attention = selectWorkRequestRequiresAttention(state, wr.id);
+            const attention = attentionMap[wr.id] ?? null;
             const chipDef =
               attention === 'needs-attention' || attention === 'resolved'
                 ? attentionChipConfig[attention]

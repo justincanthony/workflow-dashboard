@@ -588,9 +588,9 @@ Place this comment on the **first line** of the test file.
 
 ## 10.3 Testing React Hooks (vi.mock pattern)
 
-State hooks (`useAppState`, `useAppSelector`) wrap `useContextSelector` from
-`use-context-selector`. `useAppDispatch` wraps React's `useContext`. Both can
-be tested without `renderHook` or a DOM by mocking each library:
+`useAppSelector` wraps `useContextSelector` from `use-context-selector`.
+`useAppDispatch` wraps React's `useContext`. Both can be tested without
+`renderHook` or a DOM by mocking each library:
 
 ```ts
 // @vitest-environment node
@@ -623,12 +623,12 @@ mockedUseContextSelector.mockImplementation(
 );
 ```
 
-**Component tests** that mock `../../state/hooks` should include `useAppSelector`:
+**Component tests** that mock `../../state/hooks` need only `useAppSelector`
+(and `useAppDispatch` if the component dispatches):
 
 ```ts
 vi.mock('../../state/hooks', () => ({
   useAppSelector: (selector: (s: AppState) => unknown) => selector(mockState()),
-  useAppState: () => mockState(),
   useAppDispatch: () => mockDispatch,
 }));
 ```
@@ -639,7 +639,7 @@ vi.mock('../../state/hooks', () => ({
 - Return a fake state/dispatch to test the "inside provider" happy path.
 - Call `vi.restoreAllMocks()` in `afterEach` to avoid leaking between tests.
 - Do **not** use `renderHook` for these tests — it requires a DOM environment.
-- Prefer `useAppSelector` over `useAppState` in components — see `state/hooks.ts`.
+- `useAppSelector` is the only state hook — `useAppState` has been removed.
 
 ## 10.4 Centralised Test IDs
 

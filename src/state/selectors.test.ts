@@ -8,12 +8,16 @@ import {
   selectAllowedTransitions,
   selectFilteredWorkRequests,
   selectFinalizedItem,
+  selectFinalizedItemByWorkRequest,
   selectIsUpdating,
+  selectItemAttentionMap,
   selectItemRequiresAttention,
   selectOrganizations,
   selectRelatedItemsGroupedByStatus,
   selectSelectedOrganizationId,
   selectUpdateError,
+  selectUpdatingRelatedItemIds,
+  selectWorkRequestAttentionMap,
   selectWorkRequestRequiresAttention,
 } from './selectors';
 
@@ -467,5 +471,209 @@ describe('selectFilteredWorkRequests', () => {
     });
 
     expect(selectFilteredWorkRequests(state)).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// selectWorkRequestAttentionMap
+// ---------------------------------------------------------------------------
+
+describe('selectWorkRequestAttentionMap', () => {
+  it('returns an empty record when the cache is empty', () => {
+    const state = makeState();
+    expect(selectWorkRequestAttentionMap(state)).toEqual({});
+  });
+
+  it('returns "none" for a WR with an empty items array', () => {
+    const state = makeState({ relatedItemsByWorkRequest: { 'wr-1': [] } });
+    expect(selectWorkRequestAttentionMap(state)).toEqual({ 'wr-1': 'none' });
+  });
+
+  it('returns "needs-attention" when a done item exists but none is finalized', () => {
+    const state = makeState({
+      relatedItemsByWorkRequest: {
+        'wr-1': [
+          makeItem({ id: 'ri-1', status: 'todo' }),
+          makeItem({ id: 'ri-2', status: 'done' }),
+        ],
+      },
+    });
+    expect(selectWorkRequestAttentionMap(state)['wr-1']).toBe(
+      'needs-attention',
+    );
+  });
+
+  it('returns "resolved" when a finalized item exists', () => {
+    const state = makeState({
+      relatedItemsByWorkRequest: {
+        'wr-1': [
+          makeItem({ id: 'ri-1', status: 'done', isFinalized: true }),
+        ],
+      },
+    });
+    expect(selectWorkRequestAttentionMap(state)['wr-1']).toBe('resolved');
+  });
+
+  it('returns "none" when no items are done', () => {
+    const state = makeState({
+      relatedItemsByWorkRequest: {
+        'wr-1': [makeItem({ id: 'ri-1', status: 'in_progress' })],
+      },
+    });
+    expect(selectWorkRequestAttentionMap(state)['wr-1']).toBe('none');
+  });
+
+  it('computes independently per WR', () => {
+    const state = makeState({
+      relatedItemsByWorkRequest: {
+        'wr-1': [
+          makeItem({ id: 'ri-1', status: 'done', isFinalized: true }),
+        ],
+        'wr-2': [
+          makeItem({
+            id: 'ri-2',
+            workRequestId: 'wr-2',
+            status: 'done',
+          }),
+        ],
+      },
+    });
+    const map = selectWorkRequestAttentionMap(state);
+    expect(map['wr-1']).toBe('resolved');
+    expect(map['wr-2']).toBe('needs-attention');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// selectItemAttentionMap
+// ---------------------------------------------------------------------------
+
+describe('selectItemAttentionMap', () => {
+  it('returns an empty record when no items exist', () => {
+    const state = makeState();
+    expect(selectItemAttentionMap(state)).toEqual({});
+  });
+
+  it('returns true for a done, non-finalized item with no finalized sibling', () => {
+    const item = makeItem({ status: 'done', isFinalized: false });
+    const state = makeState({
+      relatedItems: { data: [item], loading: false, error: null },
+    });
+    expect(selectItemAttentionMap(state)[item.id]).toBe(true);
+  });
+
+  it('returns false for non-done statuses', () => {
+    const item = makeItem({ status: 'todo' });
+    const state = makeState({
+      relatedItems: { data: [item], loading: false, error: null },
+    });
+    expect(selectItemAttentionMap(state)[item.id]).toBe(false);
+  });
+
+  it('returns false for a done, finalized item', () => {
+    const item = makeItem({ status: 'done', isFinalized: true });
+    const state = makeState({
+      relatedItems: { data: [item], loading: false, error: null },
+    });
+    expect(selectItemAttentionMap(state)[item.id]).toBe(false);
+  });
+
+  it('suppresses attention when a sibling is finalized', () => {
+    const doneItem = makeItem({ id: 'ri-1', status: 'done' });
+    const finalizedItem = makeItem({
+      id: 'ri-2',
+      status: 'done',
+      isFinalized: true,
+    });
+    const state = makeState({
+      relatedItems: {
+        data: [doneItem, finalizedItem],
+        loading: false,
+        error: null,
+      },
+    });
+    expect(selectItemAttentionMap(state)[doneItem.id]).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// selectUpdatingRelatedItemIds
+// ---------------------------------------------------------------------------
+
+describe('selectUpdatingRelatedItemIds', () => {
+  it('returns the updating record from state', () => {
+    const state = makeState({
+      updatingRelatedItemIds: { 'ri-1': true, 'ri-2': false },
+    });
+    expect(selectUpdatingRelatedItemIds(state)).toEqual({
+      'ri-1': true,
+      'ri-2': false,
+    });
+  });
+
+  it('returns an empty record by default', () => {
+    expect(selectUpdatingRelatedItemIds(initialState)).toEqual({});
+  });
+});
+
+// ---------------------------------------------------------------------------
+// selectFinalizedItemByWorkRequest
+// ---------------------------------------------------------------------------
+
+describe('selectFinalizedItemByWorkRequest', () => {
+  it('returns an empty record when no items are finalized', () => {
+    const state = makeState({
+      relatedItems: {
+        data: [makeItem({ status: 'done', isFinalized: false })],
+        loading: false,
+        error: null,
+      },
+    });
+    expect(selectFinalizedItemByWorkRequest(state)).toEqual({});
+  });
+
+  it('maps the finalized item by workRequestId', () => {
+    const finalized = makeItem({
+      id: 'ri-2',
+      status: 'done',
+      isFinalized: true,
+    });
+    const state = makeState({
+      relatedItems: {
+        data: [
+          makeItem({ id: 'ri-1', status: 'todo' }),
+          finalized,
+        ],
+        loading: false,
+        error: null,
+      },
+    });
+    const map = selectFinalizedItemByWorkRequest(state);
+    expect(map['wr-1']).toBe(finalized);
+  });
+
+  it('handles multiple WRs independently', () => {
+    const f1 = makeItem({
+      id: 'ri-1',
+      workRequestId: 'wr-1',
+      status: 'done',
+      isFinalized: true,
+    });
+    const f2 = makeItem({
+      id: 'ri-2',
+      workRequestId: 'wr-2',
+      status: 'done',
+      isFinalized: true,
+    });
+    const state = makeState({
+      relatedItems: { data: [f1, f2], loading: false, error: null },
+    });
+    const map = selectFinalizedItemByWorkRequest(state);
+    expect(map['wr-1']).toBe(f1);
+    expect(map['wr-2']).toBe(f2);
+  });
+
+  it('returns an empty record when relatedItems.data is empty', () => {
+    expect(selectFinalizedItemByWorkRequest(initialState)).toEqual({});
   });
 });

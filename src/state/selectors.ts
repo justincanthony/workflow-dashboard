@@ -123,6 +123,69 @@ export const selectAllowedTransitions = (
 export const selectIsUpdating = (state: AppState, id: RelatedItemId): boolean =>
   !!state.updatingRelatedItemIds[id];
 
+// --- Map selectors (non-parametric) ---------------------------------------
+// These precompute per-entity derived values so components can subscribe via
+// useAppSelector instead of useAppState. Each returns a Record keyed by
+// entity ID, re-evaluated only when the source slice changes.
+
+/** Attention state for every WR in the prefetch cache. */
+export const selectWorkRequestAttentionMap = (
+  state: AppState,
+): Record<WorkRequestId, WorkRequestAttention> => {
+  const result: Record<WorkRequestId, WorkRequestAttention> = {};
+  for (const [wrId, items] of Object.entries(
+    state.relatedItemsByWorkRequest,
+  )) {
+    if (items.length === 0) {
+      result[wrId] = 'none';
+      continue;
+    }
+    const hasFinalized = items.some((ri) => ri.isFinalized);
+    if (hasFinalized) {
+      result[wrId] = 'resolved';
+      continue;
+    }
+    result[wrId] = items.some(requiresAttention) ? 'needs-attention' : 'none';
+  }
+  return result;
+};
+
+/** Per-item attention with finalization-sibling suppression. */
+export const selectItemAttentionMap = (
+  state: AppState,
+): Record<RelatedItemId, boolean> => {
+  const items = state.relatedItems.data;
+  const finalizedByWr = new Map<WorkRequestId, boolean>();
+  for (const item of items) {
+    if (item.isFinalized) finalizedByWr.set(item.workRequestId, true);
+  }
+  const result: Record<RelatedItemId, boolean> = {};
+  for (const item of items) {
+    if (!requiresAttention(item)) {
+      result[item.id] = false;
+      continue;
+    }
+    result[item.id] = !finalizedByWr.has(item.workRequestId);
+  }
+  return result;
+};
+
+/** The updating-IDs record from state (already a stable reference). */
+export const selectUpdatingRelatedItemIds = (
+  state: AppState,
+): Record<RelatedItemId, boolean> => state.updatingRelatedItemIds;
+
+/** Finalized item keyed by WorkRequest ID. */
+export const selectFinalizedItemByWorkRequest = (
+  state: AppState,
+): Record<WorkRequestId, RelatedItem> => {
+  const result: Record<WorkRequestId, RelatedItem> = {};
+  for (const item of state.relatedItems.data) {
+    if (item.isFinalized) result[item.workRequestId] = item;
+  }
+  return result;
+};
+
 // --- Transient update error -----------------------------------------------
 
 export const selectUpdateError = (state: AppState): string | null =>

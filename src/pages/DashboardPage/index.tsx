@@ -14,9 +14,9 @@ import ErrorSnackbar from '../../components/ErrorSnackbar';
 import WorkRequestDetailsPanel from '../../components/WorkRequestDetailsPanel';
 import WorkRequestsPanel from '../../components/WorkRequestsPanel';
 import type { RelatedItem, RelatedItemStatus } from '../../domain/types';
-import { useAppDispatch, useAppSelector, useAppState } from '../../state/hooks';
+import { useAppDispatch, useAppSelector } from '../../state/hooks';
 import {
-  selectFinalizedItem,
+  selectFinalizedItemByWorkRequest,
   selectSelectedWorkRequestId,
   selectUpdateError,
 } from '../../state/selectors';
@@ -31,9 +31,7 @@ type PendingFinalization = {
 const DashboardPage = () => {
   const dispatch = useAppDispatch();
   const selectedId = useAppSelector(selectSelectedWorkRequestId);
-
-  // Full state needed for parametric selectFinalizedItem in handleFinalizeToggle.
-  const state = useAppState();
+  const finalizedByWr = useAppSelector(selectFinalizedItemByWorkRequest);
 
   // --- Confirmation dialog state ------------------------------------------
   const [pendingFinalization, setPendingFinalization] =
@@ -41,7 +39,7 @@ const DashboardPage = () => {
 
   // Resolve the title of the currently-finalized item (for the dialog message).
   const currentFinalized = pendingFinalization
-    ? selectFinalizedItem(state, pendingFinalization.workRequestId)
+    ? finalizedByWr[pendingFinalization.workRequestId]
     : undefined;
 
   // --- Transient update error (Snackbar) ----------------------------------
@@ -227,7 +225,7 @@ const DashboardPage = () => {
       }
 
       // Finalizing — check whether another item is already finalized.
-      const existing = selectFinalizedItem(state, workRequestId);
+      const existing = finalizedByWr[workRequestId];
       if (existing) {
         // Another item is finalized → ask for confirmation.
         setPendingFinalization({ itemId, isFinalized, workRequestId });
@@ -235,7 +233,7 @@ const DashboardPage = () => {
         executeFinalizeToggle(itemId, isFinalized, workRequestId);
       }
     },
-    [state, executeFinalizeToggle],
+    [finalizedByWr, executeFinalizeToggle],
   );
 
   // --- Confirmation dialog handlers ---------------------------------------

@@ -1,9 +1,9 @@
 // @vitest-environment node
 // ---------------------------------------------------------------------------
-// Hooks — unit tests for useAppState, useAppSelector & useAppDispatch
+// Hooks — unit tests for useAppSelector & useAppDispatch
 //
-// useAppState and useAppSelector wrap useContextSelector from
-// use-context-selector. useAppDispatch wraps React's useContext.
+// useAppSelector wraps useContextSelector from use-context-selector.
+// useAppDispatch wraps React's useContext.
 // We test them in a Node environment (no DOM required) by mocking both
 // libraries to simulate "inside provider" vs "outside provider".
 // ---------------------------------------------------------------------------
@@ -11,7 +11,7 @@
 import { useContext } from 'react';
 import { useContextSelector } from 'use-context-selector';
 import { type Mock, vi } from 'vitest';
-import { useAppDispatch, useAppSelector, useAppState } from './hooks';
+import { useAppDispatch, useAppSelector } from './hooks';
 
 vi.mock('react', async () => {
   const actual = await vi.importActual<typeof import('react')>('react');
@@ -30,35 +30,6 @@ const mockedUseContextSelector = useContextSelector as unknown as Mock;
 
 afterEach(() => {
   vi.restoreAllMocks();
-});
-
-// ---------------------------------------------------------------------------
-// useAppState
-// ---------------------------------------------------------------------------
-
-describe('useAppState', () => {
-  it('throws when called outside AppProvider', () => {
-    // useContextSelector invokes the selector with the raw context value.
-    // Outside the provider the value is null.
-    mockedUseContextSelector.mockImplementation(
-      (_ctx: unknown, sel: (v: unknown) => unknown) => sel(null),
-    );
-    expect(() => useAppState()).toThrow(
-      'useAppState must be used within an AppProvider',
-    );
-  });
-
-  it('returns non-null state when called inside AppProvider', () => {
-    const fakeState = {
-      workRequests: { data: [], loading: false, error: null },
-    };
-    mockedUseContextSelector.mockImplementation(
-      (_ctx: unknown, sel: (v: unknown) => unknown) => sel(fakeState),
-    );
-    const result = useAppState();
-    expect(result).not.toBeNull();
-    expect(result).toBe(fakeState);
-  });
 });
 
 // ---------------------------------------------------------------------------
