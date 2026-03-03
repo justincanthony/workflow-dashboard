@@ -28,8 +28,12 @@ Use a single API function (`getWorkRequests`) that returns all Work Requests acr
 
 ### No impact on Related Item updates
 
-Related Item mutations follow the pessimistic update contract (ADR pending) and operate on individual items by `workRequestId`. The denormalized `organizationName` is read-only display data and does not participate in any mutation flow.
+Related Item mutations follow the pessimistic update contract (ADR 009) and operate on individual items by `workRequestId`. The denormalized `organizationName` is read-only display data and does not participate in any mutation flow.
 
 ### Alternative considered
 
 Fetch Organizations first, then fetch Work Requests per organization. Rejected because it adds more orchestration, more points of failure, and makes the initial loading logic harder to follow.
+
+### Partial supersession
+
+ADR 013 promotes Organization to a first-class domain entity with its own type and fetch. The API strategy (single call for WRs) remains valid; the earlier assertion that "Organization is not a standalone domain entity" is superseded by ADR 013.

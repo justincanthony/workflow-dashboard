@@ -1,6 +1,6 @@
 # ADR 012 — Context Re-render Tradeoff and Selector Migration
 
-**Status:** Superseded (migration completed)
+**Status:** Accepted (migration to `use-context-selector` completed — the tradeoff described here motivated the change)
 
 ## Context
 

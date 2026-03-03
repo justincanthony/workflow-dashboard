@@ -1,8 +1,6 @@
 # ADR 010: JSDoc Annotations for Domain Boundary Code
 
-## Status
-
-Proposed
+**Status:** Proposed
 
 ## Context
 
