@@ -4,6 +4,30 @@
 > This project is a Mid-Level Front-End Programming Challenge.
 > The goal is to demonstrate clarity, correctness, predictable state management,
 > and clean architectural structure — not visual polish or enterprise overengineering.
+>
+> The original challenge prompt is in [`docs/challenge-prompt.md`](docs/challenge-prompt.md).
+
+## Challenge Requirements (summary)
+
+The application must satisfy these user-facing requirements from the prompt:
+
+1. **View a list of Work Requests.**
+2. **View related items for a specific Work Request.**
+3. **Update the status of a related item.**
+4. **Clearly communicate which requests and related items still require attention.**
+5. **Only one related item per Work Request can be marked as finalized.**
+
+### Technical expectations (from prompt)
+
+- React (functional components + hooks)
+- TypeScript
+- Async data fetching with explicit loading and error states
+- State management via Context + reducer pattern
+- Reusable components where appropriate
+- Clean folder and component organization
+- Basic responsive layout
+
+Visual polish is **not** the priority — structure, clarity, and engineering quality are.
 
 ---
 
@@ -351,11 +375,11 @@ kanban lane already communicates their lifecycle state.
 
 ### WorkRequest-level
 
-| Badge             | Condition                                            |
-|-------------------|------------------------------------------------------|
-| Needs Attention   | ≥ 1 `done` + `!isFinalized` item, none finalized     |
-| Resolved          | A finalized item exists                               |
-| _(no badge)_      | No done items yet, or items never loaded              |
+| Badge           | Condition                                        |
+| --------------- | ------------------------------------------------ |
+| Needs Attention | ≥ 1 `done` + `!isFinalized` item, none finalized |
+| Resolved        | A finalized item exists                          |
+| _(no badge)_    | No done items yet, or items never loaded         |
 
 Derived by `selectWorkRequestRequiresAttention`, which reads from the
 `relatedItemsByWorkRequest` cache (see §7.4).
@@ -449,7 +473,7 @@ To support derived state (e.g., attention badges) across entities that are not
 all loaded at once, the reducer maintains a **per-WorkRequest item cache**:
 
 ```ts
-relatedItemsByWorkRequest: Record<WorkRequestId, RelatedItem[]>
+relatedItemsByWorkRequest: Record<WorkRequestId, RelatedItem[]>;
 ```
 
 **Prefetch rules:**
@@ -563,11 +587,14 @@ Place this comment on the **first line** of the test file.
 
 ## 10.3 Testing React Hooks (vi.mock pattern)
 
-Hooks that wrap `useContext` with a null-guard can be tested without `renderHook` or a DOM by mocking React's `useContext`:
+State hooks (`useAppState`, `useAppSelector`) wrap `useContextSelector` from
+`use-context-selector`. `useAppDispatch` wraps React's `useContext`. Both can
+be tested without `renderHook` or a DOM by mocking each library:
 
 ```ts
 // @vitest-environment node
 import { useContext } from 'react';
+import { useContextSelector } from 'use-context-selector';
 import { type Mock, vi } from 'vitest';
 
 vi.mock('react', async () => {
@@ -575,15 +602,43 @@ vi.mock('react', async () => {
   return { ...actual, useContext: vi.fn() };
 });
 
+vi.mock('use-context-selector', async () => {
+  const actual = await vi.importActual<typeof import('use-context-selector')>(
+    'use-context-selector',
+  );
+  return { ...actual, useContextSelector: vi.fn() };
+});
+
 const mockedUseContext = useContext as Mock;
+const mockedUseContextSelector = useContextSelector as unknown as Mock;
+```
+
+`useContextSelector` invokes the selector with the raw context value, so the
+mock must call the selector too:
+
+```ts
+mockedUseContextSelector.mockImplementation(
+  (_ctx: unknown, sel: (v: unknown) => unknown) => sel(fakeState),
+);
+```
+
+**Component tests** that mock `../../state/hooks` should include `useAppSelector`:
+
+```ts
+vi.mock('../../state/hooks', () => ({
+  useAppSelector: (selector: (s: AppState) => unknown) => selector(mockState()),
+  useAppState: () => mockState(),
+  useAppDispatch: () => mockDispatch,
+}));
 ```
 
 **Rules:**
 
-- Return `null` from `mockedUseContext` to test the "outside provider" error path.
+- Return `null` from the selector callback to test the "outside provider" error path.
 - Return a fake state/dispatch to test the "inside provider" happy path.
 - Call `vi.restoreAllMocks()` in `afterEach` to avoid leaking between tests.
 - Do **not** use `renderHook` for these tests — it requires a DOM environment.
+- Prefer `useAppSelector` over `useAppState` in components — see `state/hooks.ts`.
 
 ## 10.4 Centralised Test IDs
 
