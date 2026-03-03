@@ -4,6 +4,7 @@
 
 // --- Identifiers (type aliases for clarity) ----------
 
+export type OrganizationId = string;
 export type WorkRequestId = string;
 export type RelatedItemId = string;
 
@@ -21,9 +22,14 @@ export const RELATED_ITEM_STATUSES: readonly RelatedItemStatus[] = [
 
 // --- Entities -------------------------------------------------------------
 
+export type Organization = {
+  id: OrganizationId;
+  name: string;
+};
+
 export type WorkRequest = {
   id: WorkRequestId;
-  organizationId: string;
+  organizationId: OrganizationId;
   organizationName: string;
   title: string;
   description?: string;
