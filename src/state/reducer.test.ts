@@ -65,6 +65,144 @@ describe('initialState', () => {
   it('has selectedWorkRequestId as null', () => {
     expect(initialState.selectedWorkRequestId).toBeNull();
   });
+
+  it('has empty organizations with loading false and no error', () => {
+    expect(initialState.organizations).toEqual({
+      data: [],
+      loading: false,
+      error: null,
+    });
+  });
+
+  it('has selectedOrganizationId as null', () => {
+    expect(initialState.selectedOrganizationId).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// FETCH_ORGANIZATIONS_*
+// ---------------------------------------------------------------------------
+
+describe('FETCH_ORGANIZATIONS_REQUESTED', () => {
+  it('sets loading true and clears error', () => {
+    const prev = stateWith({
+      organizations: { data: [], loading: false, error: 'old error' },
+    });
+    const next = appReducer(prev, { type: 'FETCH_ORGANIZATIONS_REQUESTED' });
+
+    expect(next.organizations.loading).toBe(true);
+    expect(next.organizations.error).toBeNull();
+  });
+});
+
+describe('FETCH_ORGANIZATIONS_SUCCEEDED', () => {
+  it('stores organizations and clears loading', () => {
+    const orgs = [{ id: 'org-1', name: 'Acme Corp' }];
+    const prev = stateWith({
+      organizations: { data: [], loading: true, error: null },
+    });
+    const next = appReducer(prev, {
+      type: 'FETCH_ORGANIZATIONS_SUCCEEDED',
+      payload: orgs,
+    });
+
+    expect(next.organizations.data).toEqual(orgs);
+    expect(next.organizations.loading).toBe(false);
+    expect(next.organizations.error).toBeNull();
+  });
+});
+
+describe('FETCH_ORGANIZATIONS_FAILED', () => {
+  it('stores error and clears loading', () => {
+    const prev = stateWith({
+      organizations: { data: [], loading: true, error: null },
+    });
+    const next = appReducer(prev, {
+      type: 'FETCH_ORGANIZATIONS_FAILED',
+      payload: 'Network error',
+    });
+
+    expect(next.organizations.loading).toBe(false);
+    expect(next.organizations.error).toBe('Network error');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ORGANIZATION_SELECTED
+// ---------------------------------------------------------------------------
+
+describe('ORGANIZATION_SELECTED', () => {
+  it('sets selectedOrganizationId', () => {
+    const next = appReducer(initialState, {
+      type: 'ORGANIZATION_SELECTED',
+      payload: 'org-1',
+    });
+
+    expect(next.selectedOrganizationId).toBe('org-1');
+  });
+
+  it('resets selectedWorkRequestId to null', () => {
+    const prev = stateWith({ selectedWorkRequestId: 'wr-1' });
+    const next = appReducer(prev, {
+      type: 'ORGANIZATION_SELECTED',
+      payload: 'org-1',
+    });
+
+    expect(next.selectedWorkRequestId).toBeNull();
+  });
+
+  it('resets relatedItems to initial state', () => {
+    const prev = stateWith({
+      relatedItems: {
+        data: [makeItem()],
+        loading: false,
+        error: null,
+      },
+    });
+    const next = appReducer(prev, {
+      type: 'ORGANIZATION_SELECTED',
+      payload: 'org-2',
+    });
+
+    expect(next.relatedItems).toEqual({
+      data: [],
+      loading: false,
+      error: null,
+    });
+  });
+
+  it('resets updateError', () => {
+    const prev = stateWith({ updateError: 'some error' });
+    const next = appReducer(prev, {
+      type: 'ORGANIZATION_SELECTED',
+      payload: 'org-1',
+    });
+
+    expect(next.updateError).toBeNull();
+  });
+
+  it('accepts null to deselect (All Organizations)', () => {
+    const prev = stateWith({ selectedOrganizationId: 'org-1' });
+    const next = appReducer(prev, {
+      type: 'ORGANIZATION_SELECTED',
+      payload: null,
+    });
+
+    expect(next.selectedOrganizationId).toBeNull();
+  });
+
+  it('does not affect organizations data', () => {
+    const orgs = [{ id: 'org-1', name: 'Acme Corp' }];
+    const prev = stateWith({
+      organizations: { data: orgs, loading: false, error: null },
+    });
+    const next = appReducer(prev, {
+      type: 'ORGANIZATION_SELECTED',
+      payload: 'org-1',
+    });
+
+    expect(next.organizations.data).toEqual(orgs);
+  });
 });
 
 // ---------------------------------------------------------------------------
