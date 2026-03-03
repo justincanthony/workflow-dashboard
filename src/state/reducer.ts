@@ -357,7 +357,14 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
       return {
         ...state,
         selectedWorkRequestId: action.payload,
-        relatedItems: { data: [], loading: false, error: null },
+        // Set loading: true immediately so the UI shows a spinner on the
+        // same render tick — avoids a brief flash of the empty kanban board
+        // before the FETCH_RELATED_ITEMS_REQUESTED effect fires.
+        relatedItems: {
+          data: [],
+          loading: action.payload !== null,
+          error: null,
+        },
         updateError: null,
       };
 

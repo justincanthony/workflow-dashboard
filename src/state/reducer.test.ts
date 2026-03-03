@@ -289,8 +289,12 @@ describe('PREFETCH_RELATED_ITEMS_SUCCEEDED', () => {
   });
 
   it('overwrites a cache entry when the same WR ID appears in payload', () => {
-    const old = [makeItem({ id: 'ri-1', workRequestId: 'wr-1', status: 'todo' })];
-    const updated = [makeItem({ id: 'ri-1', workRequestId: 'wr-1', status: 'done' })];
+    const old = [
+      makeItem({ id: 'ri-1', workRequestId: 'wr-1', status: 'todo' }),
+    ];
+    const updated = [
+      makeItem({ id: 'ri-1', workRequestId: 'wr-1', status: 'done' }),
+    ];
     const prev = stateWith({
       relatedItemsByWorkRequest: { 'wr-1': old },
     });
@@ -592,7 +596,7 @@ describe('DISMISS_UPDATE_ERROR', () => {
 // ---------------------------------------------------------------------------
 
 describe('WORK_REQUEST_SELECTED', () => {
-  it('sets selectedWorkRequestId and resets relatedItems', () => {
+  it('sets selectedWorkRequestId and resets relatedItems with loading true', () => {
     const prev = stateWith({
       relatedItems: {
         data: [makeItem()],
@@ -609,7 +613,7 @@ describe('WORK_REQUEST_SELECTED', () => {
     expect(next.selectedWorkRequestId).toBe('wr-99');
     expect(next.relatedItems).toEqual({
       data: [],
-      loading: false,
+      loading: true,
       error: null,
     });
     expect(next.updateError).toBeNull();
@@ -631,7 +635,7 @@ describe('WORK_REQUEST_SELECTED', () => {
     expect(next.relatedItemsByWorkRequest['wr-1']).toEqual(cachedItems);
   });
 
-  it('accepts null to deselect', () => {
+  it('accepts null to deselect and sets loading false', () => {
     const prev = stateWith({ selectedWorkRequestId: 'wr-1' });
     const next = appReducer(prev, {
       type: 'WORK_REQUEST_SELECTED',
@@ -639,6 +643,7 @@ describe('WORK_REQUEST_SELECTED', () => {
     });
 
     expect(next.selectedWorkRequestId).toBeNull();
+    expect(next.relatedItems.loading).toBe(false);
   });
 });
 
