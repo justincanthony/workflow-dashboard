@@ -1,6 +1,6 @@
 # ADR 013: Promote Organization to a First-Class Domain Entity
 
-**Status:** Proposed  
+**Status:** Accepted  
 **Date:** 2026-03-02
 
 ## Context
@@ -14,9 +14,9 @@ switch between organizations.
 
 ADR 002 anticipated this gap:
 
-> *"Scales to multiple organizations: each Work Request still includes
+> _"Scales to multiple organizations: each Work Request still includes
 > `organizationId` (and `organizationName`), so the list can display and
-> filter/group by organization as the dataset grows."*
+> filter/group by organization as the dataset grows."_
 
 The seed data already includes two organizations (Acme Corp, Globex Inc) across
 three Work Requests, but the UI offers no org-level interaction. This
@@ -55,7 +55,7 @@ Add to `AppState`:
 
 ```ts
 organizations: RequestState<Organization[]>;
-selectedOrganizationId: string | null;   // null = "All Organizations"
+selectedOrganizationId: string | null; // null = "All Organizations"
 ```
 
 Add four action types following the existing `REQUESTED / SUCCEEDED / FAILED`
@@ -124,7 +124,7 @@ cache and avoids a second loading state for WRs.
 ### Supersedes
 
 ADR 002 remains valid for its API-strategy decision (single call for WRs), but
-its statement that *"Organization is not a standalone domain entity"* is
+its statement that _"Organization is not a standalone domain entity"_ is
 superseded by this ADR.
 
 ### Required updates

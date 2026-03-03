@@ -18,7 +18,7 @@ This directory contains Architecture Decision Records (ADRs) for the Workflow Da
 | [010](010-jsdoc-annotations.md)                 | JSDoc annotations for domain boundary code      | Proposed          |
 | [011](011-css-grid-kanban-layout.md)            | CSS Grid kanban layout                          | Proposed          |
 | [012](012-context-rerender-tradeoff.md)         | Context re-render tradeoff & selector migration | Superseded        |
-| [013](013-organization-as-domain-entity.md)     | Promote Organization to a first-class entity    | Proposed          |
+| [013](013-organization-as-domain-entity.md)     | Promote Organization to a first-class entity    | Accepted          |
 
 ## Format
 
