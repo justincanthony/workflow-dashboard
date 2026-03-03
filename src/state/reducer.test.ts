@@ -118,6 +118,84 @@ describe('FETCH_WORK_REQUESTS_FAILED', () => {
 });
 
 // ---------------------------------------------------------------------------
+// PREFETCH_RELATED_ITEMS_SUCCEEDED
+// ---------------------------------------------------------------------------
+
+describe('PREFETCH_RELATED_ITEMS_SUCCEEDED', () => {
+  it('merges items into an empty cache', () => {
+    const items = [makeItem({ id: 'ri-1', workRequestId: 'wr-1' })];
+    const prev = stateWith({ relatedItemsByWorkRequest: {} });
+    const next = appReducer(prev, {
+      type: 'PREFETCH_RELATED_ITEMS_SUCCEEDED',
+      payload: { 'wr-1': items },
+    });
+
+    expect(next.relatedItemsByWorkRequest).toEqual({ 'wr-1': items });
+  });
+
+  it('preserves existing cache entries for other WRs', () => {
+    const existing = [makeItem({ id: 'ri-1', workRequestId: 'wr-1' })];
+    const incoming = [makeItem({ id: 'ri-2', workRequestId: 'wr-2' })];
+    const prev = stateWith({
+      relatedItemsByWorkRequest: { 'wr-1': existing },
+    });
+    const next = appReducer(prev, {
+      type: 'PREFETCH_RELATED_ITEMS_SUCCEEDED',
+      payload: { 'wr-2': incoming },
+    });
+
+    expect(next.relatedItemsByWorkRequest).toEqual({
+      'wr-1': existing,
+      'wr-2': incoming,
+    });
+  });
+
+  it('overwrites a cache entry when the same WR ID appears in payload', () => {
+    const old = [makeItem({ id: 'ri-1', workRequestId: 'wr-1', status: 'todo' })];
+    const updated = [makeItem({ id: 'ri-1', workRequestId: 'wr-1', status: 'done' })];
+    const prev = stateWith({
+      relatedItemsByWorkRequest: { 'wr-1': old },
+    });
+    const next = appReducer(prev, {
+      type: 'PREFETCH_RELATED_ITEMS_SUCCEEDED',
+      payload: { 'wr-1': updated },
+    });
+
+    expect(next.relatedItemsByWorkRequest['wr-1']).toEqual(updated);
+  });
+
+  it('does not mutate other state slices', () => {
+    const prev = stateWith({
+      selectedWorkRequestId: 'wr-1',
+      workRequests: { data: [makeWR()], loading: false, error: null },
+      relatedItems: { data: [makeItem()], loading: false, error: null },
+      updateError: 'some error',
+    });
+    const next = appReducer(prev, {
+      type: 'PREFETCH_RELATED_ITEMS_SUCCEEDED',
+      payload: { 'wr-2': [makeItem({ id: 'ri-2', workRequestId: 'wr-2' })] },
+    });
+
+    expect(next.selectedWorkRequestId).toBe(prev.selectedWorkRequestId);
+    expect(next.workRequests).toBe(prev.workRequests);
+    expect(next.relatedItems).toBe(prev.relatedItems);
+    expect(next.updatingRelatedItemIds).toBe(prev.updatingRelatedItemIds);
+    expect(next.updateError).toBe(prev.updateError);
+  });
+
+  it('handles an empty payload (no prefetches fulfilled)', () => {
+    const existing = { 'wr-1': [makeItem()] };
+    const prev = stateWith({ relatedItemsByWorkRequest: existing });
+    const next = appReducer(prev, {
+      type: 'PREFETCH_RELATED_ITEMS_SUCCEEDED',
+      payload: {},
+    });
+
+    expect(next.relatedItemsByWorkRequest).toEqual(existing);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // FETCH_RELATED_ITEMS_*
 // ---------------------------------------------------------------------------
 
