@@ -55,7 +55,7 @@ const makeState = (overrides: Partial<AppState> = {}): AppState => ({
 
 describe('selectRelatedItemsGroupedByStatus', () => {
   it('returns empty arrays for all statuses when no items exist', () => {
-    const state = makeState();
+    const state = makeState({ selectedWorkRequestId: 'wr-1' });
     const result = selectRelatedItemsGroupedByStatus(state);
 
     expect(result.todo).toEqual([]);
@@ -64,15 +64,31 @@ describe('selectRelatedItemsGroupedByStatus', () => {
     expect(result.done).toEqual([]);
   });
 
-  it('groups items by their status', () => {
+  it('returns empty arrays when no WR is selected', () => {
+    const items: RelatedItem[] = [
+      makeItem({ id: 'ri-1', status: 'todo' }),
+    ];
+    const state = makeState({
+      selectedWorkRequestId: null,
+      relatedItems: { data: items, loading: false, error: null },
+    });
+    const result = selectRelatedItemsGroupedByStatus(state);
+
+    expect(result.todo).toEqual([]);
+    expect(result.done).toEqual([]);
+  });
+
+  it('groups items by their status, filtered by selected WR', () => {
     const items: RelatedItem[] = [
       makeItem({ id: 'ri-1', status: 'todo' }),
       makeItem({ id: 'ri-2', status: 'in_progress' }),
       makeItem({ id: 'ri-3', status: 'in_progress' }),
       makeItem({ id: 'ri-4', status: 'done' }),
+      makeItem({ id: 'ri-other', workRequestId: 'wr-2', status: 'blocked' }),
     ];
 
     const state = makeState({
+      selectedWorkRequestId: 'wr-1',
       relatedItems: { data: items, loading: false, error: null },
     });
     const result = selectRelatedItemsGroupedByStatus(state);
@@ -89,6 +105,7 @@ describe('selectRelatedItemsGroupedByStatus', () => {
     const items: RelatedItem[] = [makeItem({ id: 'ri-1', status: 'blocked' })];
 
     const state = makeState({
+      selectedWorkRequestId: 'wr-1',
       relatedItems: { data: items, loading: false, error: null },
     });
     const result = selectRelatedItemsGroupedByStatus(state);
@@ -113,6 +130,7 @@ describe('selectRelatedItemsGroupedByStatus', () => {
     ];
 
     const state = makeState({
+      selectedWorkRequestId: 'wr-1',
       relatedItems: { data: items, loading: false, error: null },
     });
     const result = selectRelatedItemsGroupedByStatus(state);
@@ -182,25 +200,29 @@ describe('selectItemRequiresAttention', () => {
 // ---------------------------------------------------------------------------
 
 describe('selectWorkRequestRequiresAttention', () => {
-  it('returns null when the WR has never been loaded', () => {
-    const state = makeState();
+  it('returns null when items are still loading', () => {
+    const state = makeState({
+      relatedItems: { data: [], loading: true, error: null },
+    });
     expect(selectWorkRequestRequiresAttention(state, 'wr-1')).toBeNull();
   });
 
-  it('returns "none" when the cached items array is empty', () => {
+  it('returns "none" when no items belong to the WR', () => {
     const state = makeState({
-      relatedItemsByWorkRequest: { 'wr-1': [] },
+      relatedItems: { data: [], loading: false, error: null },
     });
     expect(selectWorkRequestRequiresAttention(state, 'wr-1')).toBe('none');
   });
 
   it('returns "needs-attention" when a done item exists but none is finalized', () => {
     const state = makeState({
-      relatedItemsByWorkRequest: {
-        'wr-1': [
+      relatedItems: {
+        data: [
           makeItem({ id: 'ri-1', status: 'todo' }),
           makeItem({ id: 'ri-2', status: 'done' }),
         ],
+        loading: false,
+        error: null,
       },
     });
     expect(selectWorkRequestRequiresAttention(state, 'wr-1')).toBe(
@@ -210,11 +232,13 @@ describe('selectWorkRequestRequiresAttention', () => {
 
   it('returns "none" when no items are done yet', () => {
     const state = makeState({
-      relatedItemsByWorkRequest: {
-        'wr-1': [
+      relatedItems: {
+        data: [
           makeItem({ id: 'ri-1', status: 'todo' }),
           makeItem({ id: 'ri-2', status: 'in_progress' }),
         ],
+        loading: false,
+        error: null,
       },
     });
     expect(selectWorkRequestRequiresAttention(state, 'wr-1')).toBe('none');
@@ -222,11 +246,13 @@ describe('selectWorkRequestRequiresAttention', () => {
 
   it('returns "resolved" when an item is finalized', () => {
     const state = makeState({
-      relatedItemsByWorkRequest: {
-        'wr-1': [
+      relatedItems: {
+        data: [
           makeItem({ id: 'ri-1', status: 'todo' }),
           makeItem({ id: 'ri-2', status: 'done', isFinalized: true }),
         ],
+        loading: false,
+        error: null,
       },
     });
     expect(selectWorkRequestRequiresAttention(state, 'wr-1')).toBe('resolved');
@@ -234,11 +260,13 @@ describe('selectWorkRequestRequiresAttention', () => {
 
   it('returns "needs-attention" after unfinalizing the only finalized item', () => {
     const state = makeState({
-      relatedItemsByWorkRequest: {
-        'wr-1': [
+      relatedItems: {
+        data: [
           makeItem({ id: 'ri-1', status: 'todo' }),
           makeItem({ id: 'ri-2', status: 'done', isFinalized: false }),
         ],
+        loading: false,
+        error: null,
       },
     });
     expect(selectWorkRequestRequiresAttention(state, 'wr-1')).toBe(
@@ -248,11 +276,13 @@ describe('selectWorkRequestRequiresAttention', () => {
 
   it('does not affect other WRs', () => {
     const state = makeState({
-      relatedItemsByWorkRequest: {
-        'wr-1': [makeItem({ id: 'ri-1', status: 'done', isFinalized: true })],
-        'wr-2': [
+      relatedItems: {
+        data: [
+          makeItem({ id: 'ri-1', status: 'done', isFinalized: true }),
           makeItem({ id: 'ri-2', workRequestId: 'wr-2', status: 'done' }),
         ],
+        loading: false,
+        error: null,
       },
     });
     expect(selectWorkRequestRequiresAttention(state, 'wr-1')).toBe('resolved');
@@ -479,23 +509,29 @@ describe('selectFilteredWorkRequests', () => {
 // ---------------------------------------------------------------------------
 
 describe('selectWorkRequestAttentionMap', () => {
-  it('returns an empty record when the cache is empty', () => {
-    const state = makeState();
+  it('returns an empty record when items are still loading', () => {
+    const state = makeState({
+      relatedItems: { data: [], loading: true, error: null },
+    });
     expect(selectWorkRequestAttentionMap(state)).toEqual({});
   });
 
-  it('returns "none" for a WR with an empty items array', () => {
-    const state = makeState({ relatedItemsByWorkRequest: { 'wr-1': [] } });
-    expect(selectWorkRequestAttentionMap(state)).toEqual({ 'wr-1': 'none' });
+  it('returns an empty record when no items exist', () => {
+    const state = makeState({
+      relatedItems: { data: [], loading: false, error: null },
+    });
+    expect(selectWorkRequestAttentionMap(state)).toEqual({});
   });
 
   it('returns "needs-attention" when a done item exists but none is finalized', () => {
     const state = makeState({
-      relatedItemsByWorkRequest: {
-        'wr-1': [
+      relatedItems: {
+        data: [
           makeItem({ id: 'ri-1', status: 'todo' }),
           makeItem({ id: 'ri-2', status: 'done' }),
         ],
+        loading: false,
+        error: null,
       },
     });
     expect(selectWorkRequestAttentionMap(state)['wr-1']).toBe(
@@ -505,10 +541,12 @@ describe('selectWorkRequestAttentionMap', () => {
 
   it('returns "resolved" when a finalized item exists', () => {
     const state = makeState({
-      relatedItemsByWorkRequest: {
-        'wr-1': [
+      relatedItems: {
+        data: [
           makeItem({ id: 'ri-1', status: 'done', isFinalized: true }),
         ],
+        loading: false,
+        error: null,
       },
     });
     expect(selectWorkRequestAttentionMap(state)['wr-1']).toBe('resolved');
@@ -516,8 +554,10 @@ describe('selectWorkRequestAttentionMap', () => {
 
   it('returns "none" when no items are done', () => {
     const state = makeState({
-      relatedItemsByWorkRequest: {
-        'wr-1': [makeItem({ id: 'ri-1', status: 'in_progress' })],
+      relatedItems: {
+        data: [makeItem({ id: 'ri-1', status: 'in_progress' })],
+        loading: false,
+        error: null,
       },
     });
     expect(selectWorkRequestAttentionMap(state)['wr-1']).toBe('none');
@@ -525,17 +565,17 @@ describe('selectWorkRequestAttentionMap', () => {
 
   it('computes independently per WR', () => {
     const state = makeState({
-      relatedItemsByWorkRequest: {
-        'wr-1': [
+      relatedItems: {
+        data: [
           makeItem({ id: 'ri-1', status: 'done', isFinalized: true }),
-        ],
-        'wr-2': [
           makeItem({
             id: 'ri-2',
             workRequestId: 'wr-2',
             status: 'done',
           }),
         ],
+        loading: false,
+        error: null,
       },
     });
     const map = selectWorkRequestAttentionMap(state);

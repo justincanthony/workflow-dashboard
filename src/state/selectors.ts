@@ -67,8 +67,8 @@ export const selectItemRequiresAttention = (
   return !finalized; // suppress when WR already has a finalized item
 };
 
-// --- WorkRequest-level attention (cache-based) ----------------------------
-// Derives the attention badge for a WR from the per-WR item cache.
+// --- WorkRequest-level attention -------------------------------------------
+// Derives the attention badge for a WR from the flat relatedItems array.
 //
 //  'needs-attention' — at least one done+!finalized item, none finalized
 //  'resolved'        — a finalized item exists
@@ -85,8 +85,10 @@ export const selectWorkRequestRequiresAttention = (
   state: AppState,
   workRequestId: WorkRequestId,
 ): WorkRequestAttention => {
-  const items = state.relatedItemsByWorkRequest[workRequestId];
-  if (!items) return null; // never loaded — unknown
+  if (state.relatedItems.loading) return null;
+  const items = state.relatedItems.data.filter(
+    (ri) => ri.workRequestId === workRequestId,
+  );
   if (items.length === 0) return 'none';
   const hasFinalized = items.some((ri) => ri.isFinalized);
   if (hasFinalized) return 'resolved';
@@ -101,11 +103,16 @@ export type RelatedItemsByStatus = Record<RelatedItemStatus, RelatedItem[]>;
 export const selectRelatedItemsGroupedByStatus = (
   state: AppState,
 ): RelatedItemsByStatus => {
+  const wrId = state.selectedWorkRequestId;
+  const items = wrId
+    ? state.relatedItems.data.filter((ri) => ri.workRequestId === wrId)
+    : [];
+
   const initial = Object.fromEntries(
     RELATED_ITEM_STATUSES.map((s) => [s, [] as RelatedItem[]]),
   ) as RelatedItemsByStatus;
 
-  return state.relatedItems.data.reduce<RelatedItemsByStatus>((acc, item) => {
+  return items.reduce<RelatedItemsByStatus>((acc, item) => {
     acc[item.status].push(item);
     return acc;
   }, initial);
@@ -128,14 +135,20 @@ export const selectIsUpdating = (state: AppState, id: RelatedItemId): boolean =>
 // useAppSelector. Each returns a Record keyed by entity ID, re-evaluated
 // only when the source slice changes.
 
-/** Attention state for every WR in the prefetch cache. */
+/** Attention state for every WR, derived from the flat relatedItems array. */
 export const selectWorkRequestAttentionMap = (
   state: AppState,
 ): Record<WorkRequestId, WorkRequestAttention> => {
+  if (state.relatedItems.loading) return {};
+  // Group items by workRequestId
+  const byWr = new Map<WorkRequestId, RelatedItem[]>();
+  for (const item of state.relatedItems.data) {
+    const list = byWr.get(item.workRequestId);
+    if (list) list.push(item);
+    else byWr.set(item.workRequestId, [item]);
+  }
   const result: Record<WorkRequestId, WorkRequestAttention> = {};
-  for (const [wrId, items] of Object.entries(
-    state.relatedItemsByWorkRequest,
-  )) {
+  for (const [wrId, items] of byWr) {
     if (items.length === 0) {
       result[wrId] = 'none';
       continue;

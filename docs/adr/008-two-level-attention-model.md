@@ -1,6 +1,6 @@
 # ADR 008 — Two-level attention model with per-WR item cache
 
-**Status:** Accepted  
+**Status:** Superseded by [ADR 015](015-single-fetch-replaces-prefetch-cache.md)  
 **Supersedes:** [ADR 003](003-finalization-clears-attention.md) (partially)
 
 ## Context

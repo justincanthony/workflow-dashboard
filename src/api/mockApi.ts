@@ -27,6 +27,7 @@ const SIMULATE_ERRORS = {
   // DEV-ONLY
   getOrganizations: false,
   getWorkRequests: false,
+  getAllRelatedItems: false,
   fetchRelatedItems: false,
   updateRelatedItemStatus: false,
   updateRelatedItemFinalization: false,
@@ -94,6 +95,13 @@ export const fetchWorkRequestById = async (
 };
 
 // --- Related Items --------------------------------------------------------
+
+export const getAllRelatedItems = async (): Promise<RelatedItem[]> => {
+  await delay();
+  if (SIMULATE_ERRORS.getAllRelatedItems)
+    throw new Error('Simulated: failed to load related items');
+  return db.relatedItems.map(normalizeRelatedItem);
+};
 
 export const fetchRelatedItems = async (
   workRequestId: WorkRequestId,

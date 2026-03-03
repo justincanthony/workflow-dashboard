@@ -1,8 +1,8 @@
 import Box from '@mui/material/Box';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import {
-  fetchRelatedItems,
+  getAllRelatedItems,
   getOrganizations,
   getWorkRequests,
   updateRelatedItemFinalization,
@@ -13,11 +13,10 @@ import ErrorBoundary from '../../components/ErrorBoundary';
 import ErrorSnackbar from '../../components/ErrorSnackbar';
 import WorkRequestDetailsPanel from '../../components/WorkRequestDetailsPanel';
 import WorkRequestsPanel from '../../components/WorkRequestsPanel';
-import type { RelatedItem, RelatedItemStatus } from '../../domain/types';
+import type { RelatedItemStatus } from '../../domain/types';
 import { useAppDispatch, useAppSelector } from '../../state/hooks';
 import {
   selectFinalizedItemByWorkRequest,
-  selectSelectedWorkRequestId,
   selectUpdateError,
 } from '../../state/selectors';
 
@@ -30,7 +29,6 @@ type PendingFinalization = {
 
 const DashboardPage = () => {
   const dispatch = useAppDispatch();
-  const selectedId = useAppSelector(selectSelectedWorkRequestId);
   const finalizedByWr = useAppSelector(selectFinalizedItemByWorkRequest);
 
   // --- Confirmation dialog state ------------------------------------------
@@ -49,7 +47,7 @@ const DashboardPage = () => {
     dispatch({ type: 'DISMISS_UPDATE_ERROR' });
   }, [dispatch]);
 
-  // --- Fetch work requests + organizations on mount --------------------
+  // --- Fetch work requests, organizations, and all related items on mount --
   const loadWorkRequests = useCallback(async () => {
     dispatch({ type: 'FETCH_WORK_REQUESTS_REQUESTED' });
     dispatch({ type: 'FETCH_ORGANIZATIONS_REQUESTED' });
@@ -64,9 +62,8 @@ const DashboardPage = () => {
         dispatch({ type: 'FETCH_ORGANIZATIONS_FAILED', payload: message });
       });
 
-    let workRequests;
     try {
-      workRequests = await getWorkRequests();
+      const workRequests = await getWorkRequests();
       dispatch({
         type: 'FETCH_WORK_REQUESTS_SUCCEEDED',
         payload: workRequests,
@@ -74,38 +71,20 @@ const DashboardPage = () => {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       dispatch({ type: 'FETCH_WORK_REQUESTS_FAILED', payload: message });
-      // Wait for org fetch to settle before returning
       await orgFetch;
       return;
     }
 
-    // Prefetch related items for every WR so the sidebar can show
-    // attention badges on first render. Uses allSettled so one WR
-    // failing doesn't block the rest.
-    const results = await Promise.allSettled(
-      workRequests.map(async (wr) => {
-        const items = await fetchRelatedItems(wr.id);
-        return [wr.id, items] as const;
-      }),
-    );
-
-    type PrefetchEntry = readonly [string, RelatedItem[]];
-
-    const fulfilled = results
-      .filter(
-        (r): r is PromiseFulfilledResult<PrefetchEntry> =>
-          r.status === 'fulfilled',
-      )
-      .map((r) => r.value);
-
-    if (fulfilled.length > 0) {
-      dispatch({
-        type: 'PREFETCH_RELATED_ITEMS_SUCCEEDED',
-        payload: Object.fromEntries(fulfilled),
-      });
+    // Load all related items in one call — selectors derive per-WR views.
+    dispatch({ type: 'FETCH_RELATED_ITEMS_REQUESTED' });
+    try {
+      const allItems = await getAllRelatedItems();
+      dispatch({ type: 'FETCH_RELATED_ITEMS_SUCCEEDED', payload: allItems });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      dispatch({ type: 'FETCH_RELATED_ITEMS_FAILED', payload: message });
     }
 
-    // Ensure org fetch is settled before the callback ends
     await orgFetch;
   }, [dispatch]);
 
@@ -113,48 +92,17 @@ const DashboardPage = () => {
     loadWorkRequests();
   }, [loadWorkRequests]);
 
-  // --- Fetch related items when selection changes -------------------------
-  const abortControllerRef = useRef<AbortController | null>(null);
-
-  const loadRelatedItems = useCallback(
-    async (workRequestId: string, signal?: AbortSignal) => {
-      dispatch({ type: 'FETCH_RELATED_ITEMS_REQUESTED' });
-      try {
-        const items = await fetchRelatedItems(workRequestId, signal);
-        if (signal?.aborted) return;
-        dispatch({ type: 'FETCH_RELATED_ITEMS_SUCCEEDED', payload: items });
-      } catch (err) {
-        if (signal?.aborted) return;
-        const message = err instanceof Error ? err.message : 'Unknown error';
-        dispatch({ type: 'FETCH_RELATED_ITEMS_FAILED', payload: message });
-      }
-    },
-    [dispatch],
-  );
-
-  useEffect(() => {
-    if (selectedId === null) return;
-
-    abortControllerRef.current?.abort();
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-
-    loadRelatedItems(selectedId, controller.signal);
-
-    return () => {
-      controller.abort();
-    };
-  }, [selectedId, loadRelatedItems]);
-
-  // --- Retry handler for error state -------------------------------------
-  const handleRetry = useCallback(() => {
-    if (selectedId !== null) {
-      abortControllerRef.current?.abort();
-      const controller = new AbortController();
-      abortControllerRef.current = controller;
-      loadRelatedItems(selectedId, controller.signal);
+  // --- Retry handler for related items error state -----------------------
+  const handleRetry = useCallback(async () => {
+    dispatch({ type: 'FETCH_RELATED_ITEMS_REQUESTED' });
+    try {
+      const allItems = await getAllRelatedItems();
+      dispatch({ type: 'FETCH_RELATED_ITEMS_SUCCEEDED', payload: allItems });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      dispatch({ type: 'FETCH_RELATED_ITEMS_FAILED', payload: message });
     }
-  }, [selectedId, loadRelatedItems]);
+  }, [dispatch]);
 
   // --- Pessimistic status change -----------------------------------------
   const handleStatusChange = useCallback(

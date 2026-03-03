@@ -382,8 +382,8 @@ kanban lane already communicates their lifecycle state.
 | Resolved        | A finalized item exists                          |
 | _(no badge)_    | No done items yet, or items never loaded         |
 
-Derived by `selectWorkRequestRequiresAttention`, which reads from the
-`relatedItemsByWorkRequest` cache (see §7.4).
+Derived by `selectWorkRequestRequiresAttention`, which reads from
+`relatedItems.data` (all items loaded on mount — see §7.4).
 
 ### Rules
 
@@ -468,33 +468,28 @@ Async state updates must:
 
 No component should manage state independently.
 
-## 7.4 Prefetch & Per-WR Cache
+## 7.4 Single-Fetch Item Loading
 
-To support derived state (e.g., attention badges) across entities that are not
-all loaded at once, the reducer maintains a **per-WorkRequest item cache**:
+All related items are loaded in **one call** (`getAllRelatedItems()`) on page
+mount, immediately after the work-request fetch succeeds. The flat array lives
+in `relatedItems.data`; selectors derive per-WR views by filtering on
+`workRequestId`.
 
-```ts
-relatedItemsByWorkRequest: Record<WorkRequestId, RelatedItem[]>;
-```
+**Loading rules:**
 
-**Prefetch rules:**
+- Items are fetched serially after WRs: WR fetch → item fetch.
+- A single `getAllRelatedItems()` replaces the former per-WR prefetch.
+- If the item fetch fails, `relatedItems.error` is set; the sidebar still
+  shows WR titles (WR fetch succeeded independently).
+- `WORK_REQUEST_SELECTED` does **not** trigger any fetch — the kanban
+  re-derives instantly via `selectRelatedItemsGroupedByStatus`.
 
-- On page mount, prefetch related items for all WRs in parallel after WR
-  fetch succeeds.
-- Use `Promise.allSettled` — one WR failing must not block the rest.
-- Prefetch errors are **silently dropped** (they don't affect the WR fetch
-  state). The cache entry simply won't exist for that WR.
-- Isolate the prefetch from the primary fetch: separate try/catch blocks.
+**Mutation sync rules:**
 
-**Cache sync rules:**
-
-- The reducer helper `syncItemsCache` updates the cache entry for the
-  selected WR after every item mutation (`FETCH_RELATED_ITEMS_SUCCEEDED`,
-  `UPDATE_RELATED_ITEM_STATUS_SUCCEEDED`,
-  `UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED`).
-- The helper must **defensively filter** items by `workRequestId` — never
-  assume `relatedItems.data` contains only items for the selected WR.
-- `WORK_REQUEST_SELECTED` resets `relatedItems` but preserves the cache.
+- `UPDATE_RELATED_ITEM_STATUS_SUCCEEDED` and
+  `UPDATE_RELATED_ITEM_FINALIZATION_SUCCEEDED` update the matching item in
+  `relatedItems.data`. Selectors automatically reflect changes for both the
+  kanban and the sidebar attention badges.
 
 ---
 
@@ -555,7 +550,6 @@ The system must always guarantee:
 - Domain predicates are the single source of truth — selectors compose them,
   never duplicate their logic.
 - Async state is explicit and observable.
-- The per-WR item cache is kept in sync on every item mutation (§7.4).
 - External data is normalized before entering domain logic.
 
 ---

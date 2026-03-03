@@ -18,13 +18,8 @@ export type AppState = {
   organizations: RequestState<Organization[]>;
   selectedOrganizationId: string | null;
   workRequests: RequestState<WorkRequest[]>;
+  /** All related items across every WorkRequest, loaded once on mount. */
   relatedItems: RequestState<RelatedItem[]>;
-  /**
-   * Cache of related items keyed by WorkRequest ID.
-   * Populated as the user navigates Work Requests — enables attention
-   * derivation in the sidebar for previously-visited WRs.
-   */
-  relatedItemsByWorkRequest: Record<WorkRequestId, RelatedItem[]>;
   updatingRelatedItemIds: Record<RelatedItemId, boolean>;
   selectedWorkRequestId: WorkRequestId | null;
   /** Transient error from a pessimistic update (status / finalization). */
@@ -36,7 +31,6 @@ export const initialState: AppState = {
   selectedOrganizationId: null,
   workRequests: { data: [], loading: false, error: null },
   relatedItems: { data: [], loading: false, error: null },
-  relatedItemsByWorkRequest: {},
   updatingRelatedItemIds: {},
   selectedWorkRequestId: null,
   updateError: null,
@@ -81,11 +75,6 @@ export type AppAction =
       type: 'UPDATE_RELATED_ITEM_FINALIZATION_FAILED';
       payload: { id: RelatedItemId; error: string };
     }
-  // Prefetch cache (sidebar attention badges)
-  | {
-      type: 'PREFETCH_RELATED_ITEMS_SUCCEEDED';
-      payload: Record<WorkRequestId, RelatedItem[]>;
-    }
   // Dismiss transient update error
   | { type: 'DISMISS_UPDATE_ERROR' }
   // Selection
@@ -108,23 +97,6 @@ const setUpdating = (
   const { [id]: _removed, ...rest } = record;
   void _removed;
   return rest;
-};
-
-/**
- * Sync the per-WR cache after any mutation to relatedItems.data.
- * Only updates the entry for the given workRequestId.
- * Defensively filters items to those belonging to the target WR.
- */
-const syncItemsCache = (
-  cache: Record<WorkRequestId, RelatedItem[]>,
-  workRequestId: WorkRequestId | null,
-  items: RelatedItem[],
-): Record<WorkRequestId, RelatedItem[]> => {
-  if (!workRequestId) return cache;
-  return {
-    ...cache,
-    [workRequestId]: items.filter((ri) => ri.workRequestId === workRequestId),
-  };
 };
 
 // --- Reducer --------------------------------------------------------------
@@ -156,7 +128,6 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
         ...state,
         selectedOrganizationId: action.payload,
         selectedWorkRequestId: null,
-        relatedItems: { data: [], loading: false, error: null },
         updateError: null,
       };
 
@@ -181,16 +152,6 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
         },
       };
 
-    // ---- Prefetch cache (sidebar badges) ---------------------------------
-    case 'PREFETCH_RELATED_ITEMS_SUCCEEDED':
-      return {
-        ...state,
-        relatedItemsByWorkRequest: {
-          ...state.relatedItemsByWorkRequest,
-          ...action.payload,
-        },
-      };
-
     // ---- Related Items (fetch) -------------------------------------------
     case 'FETCH_RELATED_ITEMS_REQUESTED':
       return {
@@ -201,11 +162,6 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
       return {
         ...state,
         relatedItems: { data: action.payload, loading: false, error: null },
-        relatedItemsByWorkRequest: syncItemsCache(
-          state.relatedItemsByWorkRequest,
-          state.selectedWorkRequestId,
-          action.payload,
-        ),
       };
     case 'FETCH_RELATED_ITEMS_FAILED':
       return {
@@ -262,11 +218,6 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
           ...state.relatedItems,
           data: statusData,
         },
-        relatedItemsByWorkRequest: syncItemsCache(
-          state.relatedItemsByWorkRequest,
-          state.selectedWorkRequestId,
-          statusData,
-        ),
         updatingRelatedItemIds: setUpdating(
           state.updatingRelatedItemIds,
           updated.id,
@@ -325,11 +276,6 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
       return {
         ...state,
         relatedItems: { ...state.relatedItems, data },
-        relatedItemsByWorkRequest: syncItemsCache(
-          state.relatedItemsByWorkRequest,
-          state.selectedWorkRequestId,
-          data,
-        ),
         updatingRelatedItemIds: setUpdating(
           state.updatingRelatedItemIds,
           updated.id,
@@ -357,14 +303,6 @@ export const appReducer = (state: AppState, action: AppAction): AppState => {
       return {
         ...state,
         selectedWorkRequestId: action.payload,
-        // Set loading: true immediately so the UI shows a spinner on the
-        // same render tick — avoids a brief flash of the empty kanban board
-        // before the FETCH_RELATED_ITEMS_REQUESTED effect fires.
-        relatedItems: {
-          data: [],
-          loading: action.payload !== null,
-          error: null,
-        },
         updateError: null,
       };
 

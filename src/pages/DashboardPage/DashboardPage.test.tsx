@@ -11,7 +11,7 @@ import {
 } from 'vitest';
 
 import {
-  fetchRelatedItems,
+  getAllRelatedItems,
   getOrganizations,
   getWorkRequests,
   updateRelatedItemFinalization,
@@ -33,7 +33,7 @@ vi.mock('../../api/mockApi');
 
 const mockedGetWorkRequests = getWorkRequests as Mock;
 const mockedGetOrganizations = getOrganizations as Mock;
-const mockedFetchRelatedItems = fetchRelatedItems as Mock;
+const mockedGetAllRelatedItems = getAllRelatedItems as Mock;
 const mockedUpdateRelatedItemStatus = updateRelatedItemStatus as Mock;
 const mockedUpdateRelatedItemFinalization =
   updateRelatedItemFinalization as Mock;
@@ -115,7 +115,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockedGetWorkRequests.mockResolvedValue(mockWorkRequests);
   mockedGetOrganizations.mockResolvedValue(mockOrganizations);
-  mockedFetchRelatedItems.mockResolvedValue(mockRelatedItems);
+  mockedGetAllRelatedItems.mockResolvedValue(mockRelatedItems);
   mockedUpdateRelatedItemStatus.mockResolvedValue(mockRelatedItems[0]);
   mockedUpdateRelatedItemFinalization.mockResolvedValue(mockRelatedItems[1]);
 });
@@ -170,17 +170,18 @@ describe('DashboardPage', () => {
       expect(screen.getByTestId(dptid.emptyState)).toBeInTheDocument();
     });
 
-    it('fetches related items after selecting a work request', async () => {
+    it('renders kanban after selecting a work request (items pre-loaded)', async () => {
       const { user } = renderDashboard();
       await screen.findByTestId(wrtid.root);
       await user.click(screen.getByTestId(wrtid.root));
       await screen.findByTestId(dptid.kanbanBoard);
-      expect(mockedFetchRelatedItems).toHaveBeenCalledWith('wr-1');
+      // All items loaded in one call on mount — no per-WR fetch
+      expect(mockedGetAllRelatedItems).toHaveBeenCalledTimes(1);
     });
 
-    it('shows loading state while fetching related items', async () => {
+    it('shows loading state while items are being fetched on mount', async () => {
       const deferred = createDeferred<RelatedItem[]>();
-      mockedFetchRelatedItems.mockReturnValue(deferred.promise);
+      mockedGetAllRelatedItems.mockReturnValue(deferred.promise);
 
       const { user } = renderDashboard();
       await screen.findByTestId(wrtid.root);
@@ -192,99 +193,24 @@ describe('DashboardPage', () => {
       deferred.resolve(mockRelatedItems);
     });
 
-    it('shows error when related items fetch fails with Error', async () => {
+    it('shows error when all-items fetch fails with Error', async () => {
+      mockedGetAllRelatedItems.mockRejectedValueOnce(new Error('Items fail'));
       const { user } = renderDashboard();
-      // Wait for WR list + prefetch to settle
       await screen.findByTestId(wrtid.root);
-      await waitFor(() => expect(mockedFetchRelatedItems).toHaveBeenCalled());
-
-      // Now set the rejection for the user-triggered fetch
-      mockedFetchRelatedItems.mockRejectedValueOnce(new Error('Items fail'));
       await user.click(screen.getByTestId(wrtid.root));
 
       const el = await screen.findByTestId(dptid.errorMessage);
       expect(el).toHaveTextContent('Items fail');
     });
 
-    it('shows "Unknown error" when related items fetch fails with non-Error', async () => {
+    it('shows "Unknown error" when all-items fetch fails with non-Error', async () => {
+      mockedGetAllRelatedItems.mockRejectedValueOnce('oops');
       const { user } = renderDashboard();
-      // Wait for WR list + prefetch to settle
       await screen.findByTestId(wrtid.root);
-      await waitFor(() => expect(mockedFetchRelatedItems).toHaveBeenCalled());
-
-      // Now set the rejection for the user-triggered fetch
-      mockedFetchRelatedItems.mockRejectedValueOnce('oops');
       await user.click(screen.getByTestId(wrtid.root));
 
       const el = await screen.findByTestId(dptid.errorMessage);
       expect(el).toHaveTextContent('Unknown error');
-    });
-
-    it('discards stale fetch when selection changes rapidly', async () => {
-      const wr2: WorkRequest = {
-        id: 'wr-2',
-        organizationId: 'org-2',
-        organizationName: 'Globex Inc',
-        title: 'WR Beta',
-        createdAt: '2025-02-01T00:00:00Z',
-        updatedAt: '2025-02-01T00:00:00Z',
-      };
-      mockedGetWorkRequests.mockResolvedValue([...mockWorkRequests, wr2]);
-
-      const wr1Items: RelatedItem[] = [
-        {
-          id: 'ri-stale',
-          workRequestId: 'wr-1',
-          title: 'Stale Item',
-          status: 'todo',
-          isFinalized: false,
-        },
-      ];
-      const wr2Items: RelatedItem[] = [
-        {
-          id: 'ri-fresh',
-          workRequestId: 'wr-2',
-          title: 'Fresh Item',
-          status: 'todo',
-          isFinalized: false,
-        },
-      ];
-
-      // Prefetch returns empty arrays for both WRs
-      mockedFetchRelatedItems.mockResolvedValue([]);
-
-      const { user } = renderDashboard();
-
-      // Wait for WR list + prefetch to fully settle
-      const wrItems = await screen.findAllByTestId(wrtid.root);
-      await waitFor(() =>
-        expect(mockedFetchRelatedItems).toHaveBeenCalledTimes(2),
-      );
-
-      // WR-1 fetch is slow (deferred), WR-2 fetch resolves immediately
-      const wr1Deferred = createDeferred<RelatedItem[]>();
-      mockedFetchRelatedItems
-        .mockReturnValueOnce(wr1Deferred.promise)
-        .mockResolvedValueOnce(wr2Items);
-
-      // Click WR-1 (starts slow fetch)
-      await user.click(wrItems[0]);
-
-      // Immediately click WR-2 (aborts WR-1 fetch, starts fast fetch)
-      await user.click(wrItems[1]);
-
-      // WR-2's items appear in the kanban board
-      await screen.findByTestId(dptid.kanbanBoard);
-      expect(screen.getByText('Fresh Item')).toBeInTheDocument();
-
-      // Resolve WR-1's stale promise — should be silently discarded
-      wr1Deferred.resolve(wr1Items);
-
-      // Stale data must not overwrite the current view
-      await waitFor(() => {
-        expect(screen.queryByText('Stale Item')).not.toBeInTheDocument();
-        expect(screen.getByText('Fresh Item')).toBeInTheDocument();
-      });
     });
   });
 
@@ -428,30 +354,25 @@ describe('DashboardPage', () => {
   // ----- Retry ------------------------------------------------------------
 
   describe('retry', () => {
-    it('re-fetches related items after clicking Retry', async () => {
-      const { user } = renderDashboard();
-      // Wait for WR list + prefetch to settle
-      await screen.findByTestId(wrtid.root);
-      await waitFor(() => expect(mockedFetchRelatedItems).toHaveBeenCalled());
+    it('re-fetches all items after clicking Retry', async () => {
+      // First call (mount) rejects; subsequent calls succeed.
+      mockedGetAllRelatedItems.mockRejectedValueOnce(new Error('Temp error'));
 
-      // Set rejection for the user-triggered fetch
-      mockedFetchRelatedItems.mockRejectedValueOnce(new Error('Temp error'));
+      const { user } = renderDashboard();
+      await screen.findByTestId(wrtid.root);
       await user.click(screen.getByTestId(wrtid.root));
 
       // Error state visible
       const el = await screen.findByTestId(dptid.errorMessage);
       expect(el).toHaveTextContent('Temp error');
 
-      // Reset mock to succeed on next call
-      mockedFetchRelatedItems.mockResolvedValue(mockRelatedItems);
-
-      // Click Retry
+      // Click Retry — uses default mockResolvedValue from beforeEach
       await user.click(screen.getByTestId(dptid.retryButton));
 
       // Items appear
       await screen.findByTestId(dptid.kanbanBoard);
-      // prefetch(1) + user-click-fail(1) + retry(1) = 3 calls
-      expect(mockedFetchRelatedItems).toHaveBeenCalledTimes(3);
+      // mount-fail(1) + retry(1) = 2 calls
+      expect(mockedGetAllRelatedItems).toHaveBeenCalledTimes(2);
     });
   });
 });
