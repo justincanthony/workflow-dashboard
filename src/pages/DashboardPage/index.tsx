@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   fetchRelatedItems,
@@ -99,13 +99,17 @@ const DashboardPage = () => {
   }, [loadWorkRequests]);
 
   // --- Fetch related items when selection changes -------------------------
+  const abortControllerRef = useRef<AbortController | null>(null);
+
   const loadRelatedItems = useCallback(
-    async (workRequestId: string) => {
+    async (workRequestId: string, signal?: AbortSignal) => {
       dispatch({ type: 'FETCH_RELATED_ITEMS_REQUESTED' });
       try {
-        const items = await fetchRelatedItems(workRequestId);
+        const items = await fetchRelatedItems(workRequestId, signal);
+        if (signal?.aborted) return;
         dispatch({ type: 'FETCH_RELATED_ITEMS_SUCCEEDED', payload: items });
       } catch (err) {
+        if (signal?.aborted) return;
         const message = err instanceof Error ? err.message : 'Unknown error';
         dispatch({ type: 'FETCH_RELATED_ITEMS_FAILED', payload: message });
       }
@@ -115,13 +119,25 @@ const DashboardPage = () => {
 
   useEffect(() => {
     if (selectedId === null) return;
-    loadRelatedItems(selectedId);
+
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    loadRelatedItems(selectedId, controller.signal);
+
+    return () => {
+      controller.abort();
+    };
   }, [selectedId, loadRelatedItems]);
 
   // --- Retry handler for error state -------------------------------------
   const handleRetry = useCallback(() => {
     if (selectedId !== null) {
-      loadRelatedItems(selectedId);
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      loadRelatedItems(selectedId, controller.signal);
     }
   }, [selectedId, loadRelatedItems]);
 

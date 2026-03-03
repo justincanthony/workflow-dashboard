@@ -22,7 +22,8 @@ import { db, delay, findOrThrow } from './mockDb';
  * **Not used in automated tests.** Test suites mock the entire `mockApi`
  * module via `vi.mock`, so these flags have no effect during `vitest run`.
  */
-const SIMULATE_ERRORS = { // DEV-ONLY
+const SIMULATE_ERRORS = {
+  // DEV-ONLY
   getWorkRequests: false,
   fetchRelatedItems: false,
   updateRelatedItemStatus: false,
@@ -77,8 +78,10 @@ export const fetchWorkRequestById = async (
 
 export const fetchRelatedItems = async (
   workRequestId: WorkRequestId,
+  signal?: AbortSignal,
 ): Promise<RelatedItem[]> => {
   await delay();
+  signal?.throwIfAborted();
   if (SIMULATE_ERRORS.fetchRelatedItems)
     throw new Error('Simulated: failed to load related items');
   return db.relatedItems

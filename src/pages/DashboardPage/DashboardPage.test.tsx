@@ -212,6 +212,73 @@ describe('DashboardPage', () => {
       const el = await screen.findByTestId(dptid.errorMessage);
       expect(el).toHaveTextContent('Unknown error');
     });
+
+    it('discards stale fetch when selection changes rapidly', async () => {
+      const wr2: WorkRequest = {
+        id: 'wr-2',
+        organizationId: 'org-2',
+        organizationName: 'Globex Inc',
+        title: 'WR Beta',
+        createdAt: '2025-02-01T00:00:00Z',
+        updatedAt: '2025-02-01T00:00:00Z',
+      };
+      mockedGetWorkRequests.mockResolvedValue([...mockWorkRequests, wr2]);
+
+      const wr1Items: RelatedItem[] = [
+        {
+          id: 'ri-stale',
+          workRequestId: 'wr-1',
+          title: 'Stale Item',
+          status: 'todo',
+          isFinalized: false,
+        },
+      ];
+      const wr2Items: RelatedItem[] = [
+        {
+          id: 'ri-fresh',
+          workRequestId: 'wr-2',
+          title: 'Fresh Item',
+          status: 'todo',
+          isFinalized: false,
+        },
+      ];
+
+      // Prefetch returns empty arrays for both WRs
+      mockedFetchRelatedItems.mockResolvedValue([]);
+
+      const { user } = renderDashboard();
+
+      // Wait for WR list + prefetch to fully settle
+      const wrItems = await screen.findAllByTestId(wrtid.root);
+      await waitFor(() =>
+        expect(mockedFetchRelatedItems).toHaveBeenCalledTimes(2),
+      );
+
+      // WR-1 fetch is slow (deferred), WR-2 fetch resolves immediately
+      const wr1Deferred = createDeferred<RelatedItem[]>();
+      mockedFetchRelatedItems
+        .mockReturnValueOnce(wr1Deferred.promise)
+        .mockResolvedValueOnce(wr2Items);
+
+      // Click WR-1 (starts slow fetch)
+      await user.click(wrItems[0]);
+
+      // Immediately click WR-2 (aborts WR-1 fetch, starts fast fetch)
+      await user.click(wrItems[1]);
+
+      // WR-2's items appear in the kanban board
+      await screen.findByTestId(dptid.kanbanBoard);
+      expect(screen.getByText('Fresh Item')).toBeInTheDocument();
+
+      // Resolve WR-1's stale promise — should be silently discarded
+      wr1Deferred.resolve(wr1Items);
+
+      // Stale data must not overwrite the current view
+      await waitFor(() => {
+        expect(screen.queryByText('Stale Item')).not.toBeInTheDocument();
+        expect(screen.getByText('Fresh Item')).toBeInTheDocument();
+      });
+    });
   });
 
   // ----- Status change (pessimistic) --------------------------------------
