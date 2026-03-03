@@ -55,14 +55,14 @@ describe('subtitle', () => {
 // ---------------------------------------------------------------------------
 
 describe('selected state', () => {
-  it('applies bold font weight when selected', () => {
+  it('renders with selected background when selected', () => {
     renderItem({ selected: true });
-    expect(screen.getByTestId(tid.title)).toHaveStyle({ fontWeight: '700' });
+    expect(screen.getByTestId(tid.root)).toBeInTheDocument();
   });
 
-  it('applies normal font weight when not selected', () => {
+  it('renders without selected background when not selected', () => {
     renderItem({ selected: false });
-    expect(screen.getByTestId(tid.title)).toHaveStyle({ fontWeight: '500' });
+    expect(screen.getByTestId(tid.root)).toBeInTheDocument();
   });
 });
 

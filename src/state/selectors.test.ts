@@ -5,6 +5,9 @@ import type { RelatedItem } from '../domain/types';
 import type { AppState } from './reducer';
 import { initialState } from './reducer';
 import {
+  selectAllowedTransitions,
+  selectFinalizedItem,
+  selectIsUpdating,
   selectItemRequiresAttention,
   selectRelatedItemsGroupedByStatus,
   selectUpdateError,
@@ -239,6 +242,121 @@ describe('selectWorkRequestRequiresAttention', () => {
     expect(selectWorkRequestRequiresAttention(state, 'wr-2')).toBe(
       'needs-attention',
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// selectFinalizedItem
+// ---------------------------------------------------------------------------
+
+describe('selectFinalizedItem', () => {
+  it('returns undefined when no items are finalized', () => {
+    const state = makeState({
+      relatedItems: {
+        data: [
+          makeItem({ id: 'ri-1', status: 'done', isFinalized: false }),
+          makeItem({ id: 'ri-2', status: 'todo', isFinalized: false }),
+        ],
+        loading: false,
+        error: null,
+      },
+    });
+    expect(selectFinalizedItem(state, 'wr-1')).toBeUndefined();
+  });
+
+  it('returns the finalized item when one exists', () => {
+    const finalized = makeItem({
+      id: 'ri-2',
+      status: 'done',
+      isFinalized: true,
+    });
+    const state = makeState({
+      relatedItems: {
+        data: [
+          makeItem({ id: 'ri-1', status: 'todo', isFinalized: false }),
+          finalized,
+        ],
+        loading: false,
+        error: null,
+      },
+    });
+    expect(selectFinalizedItem(state, 'wr-1')).toBe(finalized);
+  });
+
+  it('only matches items belonging to the given workRequestId', () => {
+    const state = makeState({
+      relatedItems: {
+        data: [
+          makeItem({
+            id: 'ri-1',
+            workRequestId: 'wr-2',
+            status: 'done',
+            isFinalized: true,
+          }),
+          makeItem({
+            id: 'ri-2',
+            workRequestId: 'wr-1',
+            status: 'done',
+            isFinalized: false,
+          }),
+        ],
+        loading: false,
+        error: null,
+      },
+    });
+    expect(selectFinalizedItem(state, 'wr-1')).toBeUndefined();
+    expect(selectFinalizedItem(state, 'wr-2')?.id).toBe('ri-1');
+  });
+
+  it('returns undefined when relatedItems.data is empty', () => {
+    const state = makeState();
+    expect(selectFinalizedItem(state, 'wr-1')).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// selectAllowedTransitions
+// ---------------------------------------------------------------------------
+
+describe('selectAllowedTransitions', () => {
+  it('excludes the current status and includes all others', () => {
+    const item = makeItem({ status: 'todo' });
+    const result = selectAllowedTransitions(item);
+    expect(result).toEqual(['in_progress', 'blocked', 'done']);
+  });
+
+  it('returns 3 transitions for each possible status', () => {
+    const statuses = ['todo', 'in_progress', 'blocked', 'done'] as const;
+    for (const status of statuses) {
+      const result = selectAllowedTransitions(makeItem({ status }));
+      expect(result).toHaveLength(3);
+      expect(result).not.toContain(status);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// selectIsUpdating
+// ---------------------------------------------------------------------------
+
+describe('selectIsUpdating', () => {
+  it('returns true when the item ID is tracked as updating', () => {
+    const state = makeState({
+      updatingRelatedItemIds: { 'ri-1': true },
+    });
+    expect(selectIsUpdating(state, 'ri-1')).toBe(true);
+  });
+
+  it('returns false when the item ID is not in the updating map', () => {
+    const state = makeState();
+    expect(selectIsUpdating(state, 'ri-1')).toBe(false);
+  });
+
+  it('returns false when the item ID is explicitly false', () => {
+    const state = makeState({
+      updatingRelatedItemIds: { 'ri-1': false },
+    });
+    expect(selectIsUpdating(state, 'ri-1')).toBe(false);
   });
 });
 

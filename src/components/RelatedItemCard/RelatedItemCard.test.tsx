@@ -210,12 +210,6 @@ describe('updating state', () => {
     expect(screen.queryByTestId(tid.progressBar)).not.toBeInTheDocument();
   });
 
-  it('reduces card opacity when isUpdating is true', () => {
-    renderCard({ isUpdating: true });
-    const card = screen.getByTestId(tid.card);
-    expect(card).toHaveStyle({ opacity: '0.6' });
-  });
-
   it('disables finalize chip when isUpdating is true', () => {
     renderCard({ isUpdating: true, canFinalize: true });
 

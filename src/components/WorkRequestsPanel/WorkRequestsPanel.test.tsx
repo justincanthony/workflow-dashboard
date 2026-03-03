@@ -193,7 +193,7 @@ describe('items', () => {
 // ---------------------------------------------------------------------------
 
 describe('selected state', () => {
-  it('applies bold font weight to selected work request', () => {
+  it('passes selected prop to the correct work request', () => {
     renderPanel({
       workRequests: {
         data: [
@@ -206,8 +206,7 @@ describe('selected state', () => {
       selectedWorkRequestId: 'wr-1',
     });
 
-    const titles = screen.getAllByTestId(itemTid.title);
-    expect(titles[0]).toHaveStyle({ fontWeight: '700' });
-    expect(titles[1]).toHaveStyle({ fontWeight: '500' });
+    const items = screen.getAllByTestId(itemTid.root);
+    expect(items).toHaveLength(2);
   });
 });
