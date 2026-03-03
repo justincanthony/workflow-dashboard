@@ -32,7 +32,7 @@ const SIMULATE_ERRORS = {
 
 // --- Normalizers (defensive boundary) -------------------------------------
 
-const normalizeWorkRequest = (data: unknown): WorkRequest => {
+export const normalizeWorkRequest = (data: unknown): WorkRequest => {
   const w = data as Partial<WorkRequest> | undefined;
   return {
     id: w?.id ?? '',
@@ -45,7 +45,7 @@ const normalizeWorkRequest = (data: unknown): WorkRequest => {
   };
 };
 
-const normalizeRelatedItem = (data: unknown): RelatedItem => {
+export const normalizeRelatedItem = (data: unknown): RelatedItem => {
   const r = data as Partial<RelatedItem> | undefined;
   return {
     id: r?.id ?? '',
