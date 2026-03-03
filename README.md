@@ -23,7 +23,7 @@ npm test           # runs the full Vitest suite
 
 **Proportional complexity.** `useReducer` + Context with `use-context-selector` for slice-based subscriptions (no Redux). No router (single page). No state machine library — status transitions are simply `from !== to`. Every tool choice is calibrated to scope.
 
-**Denormalized organization.** `organizationName` lives on `WorkRequest` — one API call, one loading state, no cascading failures. Organization is a visibility concern, not a domain entity.
+**Organization as domain entity.** `Organization` is a first-class type with its own API call, reducer state, and client-side filter dropdown in the sidebar. `organizationName` stays on `WorkRequest` for display convenience; the filter operates via a selector — no re-fetching needed.
 
 Detailed rationale is captured in the [ADR log](docs/adr/README.md).
 

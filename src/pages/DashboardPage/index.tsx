@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   fetchRelatedItems,
+  getOrganizations,
   getWorkRequests,
   updateRelatedItemFinalization,
   updateRelatedItemStatus,
@@ -50,9 +51,20 @@ const DashboardPage = () => {
     dispatch({ type: 'DISMISS_UPDATE_ERROR' });
   }, [dispatch]);
 
-  // --- Fetch work requests ------------------------------------------------
+  // --- Fetch work requests + organizations on mount --------------------
   const loadWorkRequests = useCallback(async () => {
     dispatch({ type: 'FETCH_WORK_REQUESTS_REQUESTED' });
+    dispatch({ type: 'FETCH_ORGANIZATIONS_REQUESTED' });
+
+    // Org fetch — independent of WR fetch; failure only disables the filter.
+    const orgFetch = getOrganizations()
+      .then((orgs) =>
+        dispatch({ type: 'FETCH_ORGANIZATIONS_SUCCEEDED', payload: orgs }),
+      )
+      .catch((err) => {
+        const message = err instanceof Error ? err.message : 'Unknown error';
+        dispatch({ type: 'FETCH_ORGANIZATIONS_FAILED', payload: message });
+      });
 
     let workRequests;
     try {
@@ -64,6 +76,8 @@ const DashboardPage = () => {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       dispatch({ type: 'FETCH_WORK_REQUESTS_FAILED', payload: message });
+      // Wait for org fetch to settle before returning
+      await orgFetch;
       return;
     }
 
@@ -92,6 +106,9 @@ const DashboardPage = () => {
         payload: Object.fromEntries(fulfilled),
       });
     }
+
+    // Ensure org fetch is settled before the callback ends
+    await orgFetch;
   }, [dispatch]);
 
   useEffect(() => {

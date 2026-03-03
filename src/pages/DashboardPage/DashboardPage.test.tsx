@@ -12,6 +12,7 @@ import {
 
 import {
   fetchRelatedItems,
+  getOrganizations,
   getWorkRequests,
   updateRelatedItemFinalization,
   updateRelatedItemStatus,
@@ -20,7 +21,7 @@ import { RelatedItemCardTestIds as ritid } from '../../components/RelatedItemCar
 import { WorkRequestDetailsPanelTestIds as dptid } from '../../components/WorkRequestDetailsPanel/WorkRequestDetailsPanelTestIds';
 import { WorkRequestListItemTestIds as wrtid } from '../../components/WorkRequestListItem/WorkRequestListItemTestIds';
 import { WorkRequestsPanelTestIds as wptid } from '../../components/WorkRequestsPanel/WorkRequestsPanelTestIds';
-import type { RelatedItem, WorkRequest } from '../../domain/types';
+import type { Organization, RelatedItem, WorkRequest } from '../../domain/types';
 import { AppProvider } from '../../state/context';
 import DashboardPage from './index';
 
@@ -31,6 +32,7 @@ import DashboardPage from './index';
 vi.mock('../../api/mockApi');
 
 const mockedGetWorkRequests = getWorkRequests as Mock;
+const mockedGetOrganizations = getOrganizations as Mock;
 const mockedFetchRelatedItems = fetchRelatedItems as Mock;
 const mockedUpdateRelatedItemStatus = updateRelatedItemStatus as Mock;
 const mockedUpdateRelatedItemFinalization =
@@ -39,6 +41,10 @@ const mockedUpdateRelatedItemFinalization =
 // ---------------------------------------------------------------------------
 // Test data
 // ---------------------------------------------------------------------------
+
+const mockOrganizations: Organization[] = [
+  { id: 'org-1', name: 'Acme Corp' },
+];
 
 const mockWorkRequests: WorkRequest[] = [
   {
@@ -108,6 +114,7 @@ const navigateToItems = async () => {
 beforeEach(() => {
   vi.clearAllMocks();
   mockedGetWorkRequests.mockResolvedValue(mockWorkRequests);
+  mockedGetOrganizations.mockResolvedValue(mockOrganizations);
   mockedFetchRelatedItems.mockResolvedValue(mockRelatedItems);
   mockedUpdateRelatedItemStatus.mockResolvedValue(mockRelatedItems[0]);
   mockedUpdateRelatedItemFinalization.mockResolvedValue(mockRelatedItems[1]);

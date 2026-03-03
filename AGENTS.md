@@ -216,12 +216,13 @@ See [ADR 005](docs/adr/005-folder-per-component.md).
 
 Entities:
 
-- WorkRequest (includes denormalized `organizationName` — see ADR 002)
+- Organization (first-class entity with dedicated fetch and filter — see [ADR 013](docs/adr/013-organization-as-domain-entity.md))
+- WorkRequest (includes denormalized `organizationName` for display convenience — see ADR 002)
 - RelatedItem
 
-Note: `Organization` is not a standalone domain entity. Organization identity
-is represented by `organizationId` and `organizationName` on `WorkRequest`,
-per [ADR 002](docs/adr/002-single-call-work-requests.md).
+`organizationId` and `organizationName` remain on `WorkRequest` for backward
+compatibility. The `Organization` entity is independently fetched and powers
+the sidebar filter dropdown.
 
 Critical invariant:
 

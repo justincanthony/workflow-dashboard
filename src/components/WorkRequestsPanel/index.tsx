@@ -4,10 +4,14 @@ import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 
 import ErrorState from '../ErrorState';
+import OrganizationFilter from '../OrganizationFilter';
 
 import { useAppDispatch, useAppSelector, useAppState } from '../../state/hooks';
 import type { WorkRequestAttention } from '../../state/selectors';
 import {
+  selectFilteredWorkRequests,
+  selectOrganizations,
+  selectSelectedOrganizationId,
   selectSelectedWorkRequestId,
   selectWorkRequestRequiresAttention,
   selectWorkRequests,
@@ -38,7 +42,10 @@ const WorkRequestsPanel = ({ onRetry }: Props) => {
     loading,
     error,
   } = useAppSelector(selectWorkRequests);
+  const filteredWorkRequests = useAppSelector(selectFilteredWorkRequests);
   const selectedId = useAppSelector(selectSelectedWorkRequestId);
+  const organizations = useAppSelector(selectOrganizations);
+  const selectedOrgId = useAppSelector(selectSelectedOrganizationId);
 
   // Full state still needed for parametric selectWorkRequestRequiresAttention
   // called per-WR in the list. useAppState re-renders on every dispatch (same
@@ -73,6 +80,21 @@ const WorkRequestsPanel = ({ onRetry }: Props) => {
       </Box>
       <Divider />
 
+      {/* Organization filter — disabled during org loading or on org error */}
+      {!loading && !error && workRequests.length > 0 && (
+        <Box sx={{ px: 1.5, pt: 1.5 }}>
+          <OrganizationFilter
+            organizations={organizations.data}
+            selectedId={selectedOrgId}
+            onChange={(id) =>
+              dispatch({ type: 'ORGANIZATION_SELECTED', payload: id })
+            }
+            disabled={!!organizations.error}
+            loading={organizations.loading}
+          />
+        </Box>
+      )}
+
       <Box sx={{ flex: 1, px: 1.5, py: 1.5 }}>
         {loading && (
           <Box
@@ -92,7 +114,7 @@ const WorkRequestsPanel = ({ onRetry }: Props) => {
           />
         )}
 
-        {!loading && !error && workRequests.length === 0 && (
+        {!loading && !error && filteredWorkRequests.length === 0 && (
           <Typography
             data-testid={tid.emptyMessage}
             variant="body2"
@@ -105,7 +127,7 @@ const WorkRequestsPanel = ({ onRetry }: Props) => {
 
         {!loading &&
           !error &&
-          workRequests.map((wr) => {
+          filteredWorkRequests.map((wr) => {
             const attention = selectWorkRequestRequiresAttention(state, wr.id);
             const chipDef =
               attention === 'needs-attention' || attention === 'resolved'
