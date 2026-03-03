@@ -8,6 +8,17 @@ import { db, delay, findOrThrow } from './mockDb';
 // ---------------------------------------------------------------------------
 
 describe('db seed data', () => {
+  it('contains exactly 2 Organizations', () => {
+    expect(db.organizations).toHaveLength(2);
+  });
+
+  it('every Organization has required fields', () => {
+    for (const org of db.organizations) {
+      expect(org.id).toBeTruthy();
+      expect(org.name).toBeTruthy();
+    }
+  });
+
   it('contains exactly 3 WorkRequests', () => {
     expect(db.workRequests).toHaveLength(3);
   });

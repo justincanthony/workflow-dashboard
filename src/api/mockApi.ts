@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------------------
 
 import type {
+  Organization,
   RelatedItem,
   RelatedItemId,
   RelatedItemStatus,
@@ -24,6 +25,7 @@ import { db, delay, findOrThrow } from './mockDb';
  */
 const SIMULATE_ERRORS = {
   // DEV-ONLY
+  getOrganizations: false,
   getWorkRequests: false,
   fetchRelatedItems: false,
   updateRelatedItemStatus: false,
@@ -55,6 +57,23 @@ export const normalizeRelatedItem = (data: unknown): RelatedItem => {
     status: r?.status ?? 'todo',
     isFinalized: r?.isFinalized ?? false,
   };
+};
+
+// --- Organizations --------------------------------------------------------
+
+export const normalizeOrganization = (data: unknown): Organization => {
+  const o = data as Partial<Organization> | undefined;
+  return {
+    id: o?.id ?? '',
+    name: o?.name ?? '',
+  };
+};
+
+export const getOrganizations = async (): Promise<Organization[]> => {
+  await delay();
+  if (SIMULATE_ERRORS.getOrganizations)
+    throw new Error('Simulated: failed to load organizations');
+  return db.organizations.map(normalizeOrganization);
 };
 
 // --- Work Requests --------------------------------------------------------

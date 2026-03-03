@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import { normalizeRelatedItem, normalizeWorkRequest } from './mockApi';
+import { normalizeOrganization, normalizeRelatedItem, normalizeWorkRequest } from './mockApi';
 
 // ---------------------------------------------------------------------------
 // normalizeWorkRequest
@@ -230,5 +230,65 @@ describe('normalizeRelatedItem', () => {
     });
 
     expect(result.description).toBe('item notes');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// normalizeOrganization
+// ---------------------------------------------------------------------------
+
+describe('normalizeOrganization', () => {
+  it('returns defaults for null input', () => {
+    const result = normalizeOrganization(null);
+
+    expect(result).toEqual({ id: '', name: '' });
+  });
+
+  it('returns defaults for undefined input', () => {
+    const result = normalizeOrganization(undefined);
+
+    expect(result).toEqual({ id: '', name: '' });
+  });
+
+  it('returns defaults for an empty object', () => {
+    const result = normalizeOrganization({});
+
+    expect(result.id).toBe('');
+    expect(result.name).toBe('');
+  });
+
+  it('retains present fields and defaults missing ones', () => {
+    const result = normalizeOrganization({ id: 'org-1' });
+
+    expect(result.id).toBe('org-1');
+    expect(result.name).toBe('');
+  });
+
+  it('round-trips a complete valid input', () => {
+    const full = { id: 'org-1', name: 'Acme Corp' };
+    const result = normalizeOrganization(full);
+
+    expect(result).toEqual(full);
+  });
+
+  it('returns defaults for non-object input (number)', () => {
+    const result = normalizeOrganization(42);
+
+    expect(result.id).toBe('');
+    expect(result.name).toBe('');
+  });
+
+  it('returns defaults for non-object input (string)', () => {
+    const result = normalizeOrganization('garbage');
+
+    expect(result.id).toBe('');
+    expect(result.name).toBe('');
+  });
+
+  it('returns defaults for non-object input (array)', () => {
+    const result = normalizeOrganization([1, 2, 3]);
+
+    expect(result.id).toBe('');
+    expect(result.name).toBe('');
   });
 });
