@@ -13,7 +13,7 @@ import ErrorSnackbar from '../../components/ErrorSnackbar';
 import WorkRequestDetailsPanel from '../../components/WorkRequestDetailsPanel';
 import WorkRequestsPanel from '../../components/WorkRequestsPanel';
 import type { RelatedItem, RelatedItemStatus } from '../../domain/types';
-import { useAppDispatch, useAppState } from '../../state/hooks';
+import { useAppDispatch, useAppSelector, useAppState } from '../../state/hooks';
 import {
   selectFinalizedItem,
   selectSelectedWorkRequestId,
@@ -28,9 +28,11 @@ type PendingFinalization = {
 };
 
 const DashboardPage = () => {
-  const state = useAppState();
   const dispatch = useAppDispatch();
-  const selectedId = selectSelectedWorkRequestId(state);
+  const selectedId = useAppSelector(selectSelectedWorkRequestId);
+
+  // Full state needed for parametric selectFinalizedItem in handleFinalizeToggle.
+  const state = useAppState();
 
   // --- Confirmation dialog state ------------------------------------------
   const [pendingFinalization, setPendingFinalization] =
@@ -42,7 +44,7 @@ const DashboardPage = () => {
     : undefined;
 
   // --- Transient update error (Snackbar) ----------------------------------
-  const updateError = selectUpdateError(state);
+  const updateError = useAppSelector(selectUpdateError);
 
   const handleDismissUpdateError = useCallback(() => {
     dispatch({ type: 'DISMISS_UPDATE_ERROR' });

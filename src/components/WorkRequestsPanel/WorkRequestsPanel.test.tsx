@@ -17,6 +17,7 @@ const mockState = vi.fn<() => AppState>();
 const mockDispatch = vi.fn();
 
 vi.mock('../../state/hooks', () => ({
+  useAppSelector: (selector: (s: AppState) => unknown) => selector(mockState()),
   useAppState: () => mockState(),
   useAppDispatch: () => mockDispatch,
 }));

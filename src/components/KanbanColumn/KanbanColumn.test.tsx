@@ -15,6 +15,7 @@ import { KanbanColumnTestIds as tid } from './KanbanColumnTestIds';
 const mockState = vi.fn<() => AppState>();
 
 vi.mock('../../state/hooks', () => ({
+  useAppSelector: (selector: (s: AppState) => unknown) => selector(mockState()),
   useAppState: () => mockState(),
 }));
 
@@ -70,10 +71,7 @@ describe('column header', () => {
   });
 
   it('renders the item count chip', () => {
-    const items = [
-      makeItem({ id: 'ri-1' }),
-      makeItem({ id: 'ri-2' }),
-    ];
+    const items = [makeItem({ id: 'ri-1' }), makeItem({ id: 'ri-2' })];
     renderColumn({}, { status: 'todo', items });
     expect(screen.getByTestId(tid.count('todo'))).toHaveTextContent('2');
   });
@@ -132,9 +130,7 @@ describe('item cards', () => {
 
   it('renders card list container when items exist', () => {
     renderColumn({}, { status: 'in_progress', items: twoItems });
-    expect(
-      screen.getByTestId(tid.cardList('in_progress')),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId(tid.cardList('in_progress'))).toBeInTheDocument();
   });
 });
 

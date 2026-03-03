@@ -5,7 +5,7 @@ import Typography from '@mui/material/Typography';
 
 import ErrorState from '../ErrorState';
 
-import { useAppDispatch, useAppState } from '../../state/hooks';
+import { useAppDispatch, useAppSelector, useAppState } from '../../state/hooks';
 import type { WorkRequestAttention } from '../../state/selectors';
 import {
   selectSelectedWorkRequestId,
@@ -31,11 +31,19 @@ type Props = {
 };
 
 const WorkRequestsPanel = ({ onRetry }: Props) => {
-  const state = useAppState();
   const dispatch = useAppDispatch();
 
-  const { data: workRequests, loading, error } = selectWorkRequests(state);
-  const selectedId = selectSelectedWorkRequestId(state);
+  const {
+    data: workRequests,
+    loading,
+    error,
+  } = useAppSelector(selectWorkRequests);
+  const selectedId = useAppSelector(selectSelectedWorkRequestId);
+
+  // Full state still needed for parametric selectWorkRequestRequiresAttention
+  // called per-WR in the list. useAppState re-renders on every dispatch (same
+  // as before), but the selectors above avoid re-renders for their slices.
+  const state = useAppState();
 
   return (
     <Box

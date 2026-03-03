@@ -1,6 +1,6 @@
-# ADR 012 — Context Re-render Tradeoff and Selector Migration Path
+# ADR 012 — Context Re-render Tradeoff and Selector Migration
 
-**Status:** Accepted
+**Status:** Superseded (migration completed)
 
 ## Context
 
@@ -86,13 +86,17 @@ prompt-sanctioned option without a measurable benefit.
 
 ## Consequences
 
-- **Accepted cost:** Every dispatch re-renders all state consumers.
-  Imperceptible at current scale; would become visible at ~50+ items
-  or with frequent status polling.
-- **No premature optimization:** The codebase stays simple and
-  readable without memoization noise that obscures intent.
-- **Mechanical upgrade:** The selector function signatures are the
-  migration contract. Any subscription library that accepts
-  `(state) => T` is a drop-in replacement at the hook layer.
+- **Selective re-renders:** Components using `useAppSelector` with
+  primitive or referentially-stable selectors only re-render when their
+  selected slice changes.
+- **Incremental adoption:** `useAppState()` remains available for
+  components that need the full state (e.g., parametric selectors
+  called per-item in a render loop). These still re-render on every
+  dispatch — same as before — but can be migrated incrementally.
+- **No domain logic changes:** Selectors, reducers, and domain rules
+  are untouched. The change is purely in the subscription mechanism.
+- **Minimal dependency footprint:** `use-context-selector` (~2 kB) is
+  the lightest option from the migration menu, with no API surface
+  beyond `createContext` and `useContextSelector`.
 - **Documented intentionality:** This tradeoff is now explicit rather
   than an unaddressed gap.

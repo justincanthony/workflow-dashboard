@@ -5,7 +5,7 @@ import Typography from '@mui/material/Typography';
 
 import type { RelatedItemStatus } from '../../domain/types';
 import { RELATED_ITEM_STATUSES } from '../../domain/types';
-import { useAppState } from '../../state/hooks';
+import { useAppSelector } from '../../state/hooks';
 import {
   selectRelatedItems,
   selectRelatedItemsGroupedByStatus,
@@ -67,10 +67,9 @@ const WorkRequestDetailsPanel = ({
   onStatusChange,
   onFinalizeToggle,
 }: Props) => {
-  const state = useAppState();
-  const selectedId = selectSelectedWorkRequestId(state);
-  const { loading, error } = selectRelatedItems(state);
-  const groupedItems = selectRelatedItemsGroupedByStatus(state);
+  const selectedId = useAppSelector(selectSelectedWorkRequestId);
+  const { loading, error } = useAppSelector(selectRelatedItems);
+  const groupedItems = useAppSelector(selectRelatedItemsGroupedByStatus);
 
   // Non-ready states: no selection, loading, or error
   if (selectedId === null) return <EmptyState />;
