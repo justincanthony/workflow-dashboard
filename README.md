@@ -29,12 +29,11 @@ Detailed rationale is captured in the [ADR log](docs/adr/README.md).
 
 ## What I Would Improve With More Time
 
-1. **Request cancellation** — add an `AbortController` to `loadRelatedItems` so rapid Work Request clicks cannot cause a stale fetch response to overwrite the correct data. This is the only correctness gap in the current implementation.
-2. **Test coverage gaps** — unit tests for `PREFETCH_RELATED_ITEMS_SUCCEEDED` reducer action, page-level integration tests for snackbar dismissal and confirmation dialog flow, and normalizer edge-case tests with malformed API input.
-3. **Accessibility depth** — `aria-selected` on the active list item, `aria-live` on loading regions, keyboard navigation within the kanban board. Structural landmarks exist; widget-level semantics are the gap.
-4. **Optimistic updates** — the `REQUESTED → SUCCEEDED / FAILED` triplet already supports this: apply the mutation on `REQUESTED`, rollback on `FAILED`. The upgrade is incremental, not structural.
-5. **Real API with query management** — swap the in-memory mock for HTTP with TanStack Query; the normalizer boundary means zero component changes while gaining caching, cancellation, and background refetching.
-6. **E2E tests** — Cypress for the critical user flow: select WR → change status → finalize → verify sidebar badges update → error recovery.
+1. **Page-level integration tests** — snackbar dismissal and confirmation dialog flow at the `DashboardPage` level. The individual components are tested; the multi-step async orchestration is the gap.
+2. **Accessibility depth** — `aria-selected` on the active list item, `aria-live` on loading regions, keyboard navigation within the kanban board. Structural landmarks exist; widget-level semantics are the gap.
+3. **Optimistic updates** — the `REQUESTED → SUCCEEDED / FAILED` triplet already supports this: apply the mutation on `REQUESTED`, rollback on `FAILED`. The upgrade is incremental, not structural.
+4. **Real API with query management** — swap the in-memory mock for HTTP with TanStack Query; the normalizer boundary means zero component changes while gaining caching, cancellation, and background refetching.
+5. **E2E tests** — Cypress for the critical user flow: select WR → change status → finalize → verify sidebar badges update → error recovery.
 
 ## Project Structure
 
