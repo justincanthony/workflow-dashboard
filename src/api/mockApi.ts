@@ -12,8 +12,17 @@ import type {
 } from '../domain/types';
 import { db, delay, findOrThrow } from './mockDb';
 
-// --- Dev-only error simulation (flip to `true` to trigger failures) -------
-const SIMULATE_ERRORS = {
+/**
+ * DEV-ONLY — Manual QA knob for simulating API failures.
+ *
+ * Flip any flag to `true` to make the corresponding mock-API call reject
+ * with a network-style error. Useful for visually verifying loading states,
+ * error banners, and snackbar behaviour during local development.
+ *
+ * **Not used in automated tests.** Test suites mock the entire `mockApi`
+ * module via `vi.mock`, so these flags have no effect during `vitest run`.
+ */
+const SIMULATE_ERRORS = { // DEV-ONLY
   getWorkRequests: false,
   fetchRelatedItems: false,
   updateRelatedItemStatus: false,
