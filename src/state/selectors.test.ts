@@ -1,15 +1,18 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import type { RelatedItem } from '../domain/types';
+import type { RelatedItem, WorkRequest } from '../domain/types';
 import type { AppState } from './reducer';
 import { initialState } from './reducer';
 import {
   selectAllowedTransitions,
+  selectFilteredWorkRequests,
   selectFinalizedItem,
   selectIsUpdating,
   selectItemRequiresAttention,
+  selectOrganizations,
   selectRelatedItemsGroupedByStatus,
+  selectSelectedOrganizationId,
   selectUpdateError,
   selectWorkRequestRequiresAttention,
 } from './selectors';
@@ -24,6 +27,16 @@ const makeItem = (overrides: Partial<RelatedItem> = {}): RelatedItem => ({
   title: 'Test item',
   status: 'todo',
   isFinalized: false,
+  ...overrides,
+});
+
+const makeWR = (overrides: Partial<WorkRequest> = {}): WorkRequest => ({
+  id: 'wr-1',
+  organizationId: 'org-1',
+  organizationName: 'Acme Corp',
+  title: 'WR 1',
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-01T00:00:00Z',
   ...overrides,
 });
 
@@ -372,5 +385,87 @@ describe('selectUpdateError', () => {
   it('returns the error string when present', () => {
     const state = makeState({ updateError: 'Server error' });
     expect(selectUpdateError(state)).toBe('Server error');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// selectOrganizations
+// ---------------------------------------------------------------------------
+
+describe('selectOrganizations', () => {
+  it('returns the organizations RequestState', () => {
+    const orgs = {
+      data: [{ id: 'org-1', name: 'Acme Corp' }],
+      loading: false,
+      error: null,
+    };
+    const state = makeState({ organizations: orgs });
+
+    expect(selectOrganizations(state)).toEqual(orgs);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// selectSelectedOrganizationId
+// ---------------------------------------------------------------------------
+
+describe('selectSelectedOrganizationId', () => {
+  it('returns null when no org is selected', () => {
+    expect(selectSelectedOrganizationId(initialState)).toBeNull();
+  });
+
+  it('returns the selected org ID', () => {
+    const state = makeState({ selectedOrganizationId: 'org-2' });
+    expect(selectSelectedOrganizationId(state)).toBe('org-2');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// selectFilteredWorkRequests
+// ---------------------------------------------------------------------------
+
+describe('selectFilteredWorkRequests', () => {
+  const wrs = [
+    makeWR({ id: 'wr-1', organizationId: 'org-1' }),
+    makeWR({ id: 'wr-2', organizationId: 'org-1' }),
+    makeWR({ id: 'wr-3', organizationId: 'org-2' }),
+  ];
+
+  it('returns all work requests when no org is selected', () => {
+    const state = makeState({
+      workRequests: { data: wrs, loading: false, error: null },
+      selectedOrganizationId: null,
+    });
+
+    expect(selectFilteredWorkRequests(state)).toEqual(wrs);
+  });
+
+  it('filters work requests by selected org', () => {
+    const state = makeState({
+      workRequests: { data: wrs, loading: false, error: null },
+      selectedOrganizationId: 'org-2',
+    });
+
+    const result = selectFilteredWorkRequests(state);
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe('wr-3');
+  });
+
+  it('returns empty array when selected org has no work requests', () => {
+    const state = makeState({
+      workRequests: { data: wrs, loading: false, error: null },
+      selectedOrganizationId: 'org-999',
+    });
+
+    expect(selectFilteredWorkRequests(state)).toEqual([]);
+  });
+
+  it('returns empty array when work requests data is empty', () => {
+    const state = makeState({
+      workRequests: { data: [], loading: false, error: null },
+      selectedOrganizationId: 'org-1',
+    });
+
+    expect(selectFilteredWorkRequests(state)).toEqual([]);
   });
 });

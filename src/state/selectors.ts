@@ -4,17 +4,39 @@
 
 import { requiresAttention } from '../domain/rules';
 import type {
+  Organization,
   RelatedItem,
   RelatedItemId,
   RelatedItemStatus,
+  RequestState,
+  WorkRequest,
   WorkRequestId,
 } from '../domain/types';
 import { RELATED_ITEM_STATUSES } from '../domain/types';
 import type { AppState } from './reducer';
 
+// --- Organizations --------------------------------------------------------
+
+export const selectOrganizations = (
+  state: AppState,
+): RequestState<Organization[]> => state.organizations;
+
+export const selectSelectedOrganizationId = (
+  state: AppState,
+): string | null => state.selectedOrganizationId;
+
 // --- Work Requests --------------------------------------------------------
 
 export const selectWorkRequests = (state: AppState) => state.workRequests;
+
+export const selectFilteredWorkRequests = (
+  state: AppState,
+): WorkRequest[] => {
+  const { data } = state.workRequests;
+  const orgId = state.selectedOrganizationId;
+  if (orgId === null) return data;
+  return data.filter((wr) => wr.organizationId === orgId);
+};
 
 export const selectSelectedWorkRequestId = (state: AppState) =>
   state.selectedWorkRequestId;
