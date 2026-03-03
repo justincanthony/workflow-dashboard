@@ -83,7 +83,7 @@ const WorkRequestsPanel = ({ onRetry }: Props) => {
           fontWeight={700}
           letterSpacing={0.3}
         >
-          Work Requests
+          Work Request Dashboard
         </Typography>
       </Box>
       <Divider />
