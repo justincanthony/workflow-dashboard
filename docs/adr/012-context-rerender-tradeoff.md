@@ -1,6 +1,6 @@
 # ADR 012 — Context Re-render Tradeoff and Selector Migration
 
-**Status:** Accepted (migration to `use-context-selector` completed — the tradeoff described here motivated the change)
+**Status:** Accepted (partial win — see Known Limitation below)
 
 ## Context
 
@@ -35,42 +35,32 @@ React option from that menu. Choosing it over an external library is a
 small and bounded, and the invariants are already reducer-driven.
 
 At the current scale (3 Work Requests, 7 Related Items), the re-render
-cost is unmeasurable. Introducing a state subscription library would add
-indirection without a corresponding correctness or UX benefit.
+cost is unmeasurable.
 
 ## Decision
 
-Accept the Context re-render overhead as a known, proportional tradeoff.
+Migrate from raw React Context to `use-context-selector` for the state
+context, giving components slice-level subscriptions via `useAppSelector`.
 
-Do not introduce `useMemo` or `React.memo` as mitigations — they address
-symptoms (recomputation, child re-renders) without solving the root cause
-(Context triggers re-renders on every dispatch).
-
-Instead, ensure all selectors are **plain functions** with the signature
+All selectors are **plain functions** with the signature
 `(state: AppState) => T`. This signature is directly compatible with:
 
 - `useContextSelector(Context, selector)` from `use-context-selector`
 - `useSelector(selector)` from Redux / React-Redux
 - `useStore(selector)` from Zustand
 
-When scale warrants it, migrating to any of these requires changing the
-**subscription mechanism only** — no domain logic, reducer, selector, or
-component business logic changes.
+The subscription mechanism is swappable without touching domain logic,
+reducers, selectors, or component business logic.
 
-### Preferred migration path
+### Implementation
 
-`use-context-selector` is the least-invasive option:
-
-- Replace `createContext` from React with `createContext` from
-  `use-context-selector` in `contexts.ts` (state context only).
+- `AppStateContext` uses `createContext` from `use-context-selector`
+  in `contexts.ts`.
 - `useAppSelector(selector)` wraps `useContextSelector` — this replaced
   the former `useAppState()` hook.
 - `AppDispatchContext` stays on React's `createContext` — dispatch
   identity is ref-stable from `useReducer`.
-- Selectors with unstable return references (e.g.,
-  `selectRelatedItemsGroupedByStatus`) should be consumed via
-  `useMemo` keyed on the input data reference, not passed directly
-  as the selector argument.
+- `useAppState()` has been removed. All components use `useAppSelector`.
 
 ### Alternative considered: no Context (prop drilling)
 
@@ -84,18 +74,74 @@ through `DashboardPage → Panel → Column → Card` adds coupling and
 verbosity to avoid re-renders that cost <1ms. It also ignores a
 prompt-sanctioned option without a measurable benefit.
 
+## Known Limitation — Map Selectors Defeat `Object.is`
+
+`use-context-selector` gates re-renders with `Object.is(prev, next)`.
+This works for **scalar selectors** that return primitives or stable
+state references:
+
+- `selectSelectedWorkRequestId` → `string | null` ✓
+- `selectUpdateError` → `string | null` ✓
+- `selectUpdatingRelatedItemIds` → returns `state.updatingRelatedItemIds`
+  directly (same reference until a mutation changes it) ✓
+
+It does **not** work for **map/array selectors** that construct new
+objects on every call:
+
+- `selectWorkRequestAttentionMap` → fresh `Record` ✗
+- `selectItemAttentionMap` → fresh `Record` ✗
+- `selectFinalizedItemByWorkRequest` → fresh `Record` ✗
+- `selectRelatedItemsGroupedByStatus` → fresh `Record` + arrays ✗
+- `selectFilteredWorkRequests` → fresh array when filter is active ✗
+
+These five selectors return new references every invocation.
+`Object.is` always returns `false`, so components subscribed to them
+re-render on every dispatch — the same behavior as raw Context.
+
+This was verified empirically: calling any map selector twice with the
+same state object returns two different references (`===` is `false`).
+
+### Why this still a net positive
+
+The migration is a **partial win, not a zero**:
+
+- Scalar selector consumers genuinely avoid unnecessary re-renders.
+- The selector API (`(state: AppState) => T`) is the right abstraction
+  regardless — it's what enables future migration to Zustand, Redux,
+  or any subscription-based store.
+- The library is ~2 kB with no API surface beyond `createContext` and
+  `useContextSelector`.
+- At current scale (3 WRs, 7 items), the map-selector re-renders
+  cost <1ms. The gap is a credibility concern, not a performance one.
+
+### What would close the gap
+
+Either approach restores full selective re-rendering:
+
+1. **Selector-level memoization** — a `createMemoizedSelector` utility
+   (~30 lines, no dependency) that caches by input reference and
+   shallow-compares the output. Map selectors return stable references
+   when the derived data hasn't changed.
+
+2. **Zustand migration** — Zustand's `useStore(selector, shallow)`
+   accepts a custom equality function out of the box. The selector
+   signatures are already compatible. This is the most natural next
+   step if the app grows.
+
+Neither was implemented because, at current scale, the cost is
+unmeasurable. This decision is proportional (AGENTS.md §2.1) — the
+gap is documented, the fix path is clear, and the selector API is
+already in the right shape.
+
 ## Consequences
 
-- **Selective re-renders:** Components using `useAppSelector` with
-  primitive or referentially-stable selectors only re-render when their
-  selected slice changes.
-- **Full adoption:** `useAppState()` has been removed. All components
-  now use `useAppSelector` with slice-level selectors, completing the
-  migration described above.
+- **Partial selective re-renders:** Scalar selectors benefit from
+  `Object.is` gating. Map/array selectors do not.
 - **No domain logic changes:** Selectors, reducers, and domain rules
   are untouched. The change is purely in the subscription mechanism.
-- **Minimal dependency footprint:** `use-context-selector` (~2 kB) is
-  the lightest option from the migration menu, with no API surface
-  beyond `createContext` and `useContextSelector`.
-- **Documented intentionality:** This tradeoff is now explicit rather
-  than an unaddressed gap.
+- **Selector API is migration-ready:** The `(state: AppState) => T`
+  signature works with `use-context-selector`, Redux, or Zustand.
+  Swapping the subscription mechanism requires no component changes.
+- **Minimal dependency footprint:** `use-context-selector` (~2 kB).
+- **Documented intentionality:** The tradeoff and its limitation are
+  explicit rather than an unaddressed gap.
